@@ -1,0 +1,349 @@
+# Copyright (C) 2024 Abd Hannan (digi talindo)
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: WP Claude Connector 1.0.0\n"
+"Report-Msgid-Bugs-To: https://dgtalind.id\n"
+"POT-Creation-Date: 2024-01-01 00:00:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2024-01-01 00:00:00+00:00\n"
+"Last-Translator: Abd Hannan <hello@dgtalind.id>\n"
+"Language-Team: digi talindo <hello@dgtalind.id>\n"
+"Language: en_US\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: WP Claude Connector\n"
+"X-Domain: wp-claude-connector\n"
+
+#. Plugin Name of the plugin
+msgid "WP Claude Connector"
+msgstr ""
+
+#. Plugin URI of the plugin
+msgid "https://dgtalind.id/wp-claude-connector"
+msgstr ""
+
+#. Description of the plugin
+msgid "Connect Claude AI to your WordPress site via MCP (Model Context Protocol). Manage posts, SEO (Yoast & Rank Math), categories, tags, slugs, and media — all from Claude AI. The easiest WordPress AI connector for Claude."
+msgstr ""
+
+#. Author of the plugin
+msgid "Abd Hannan (digi talindo)"
+msgstr ""
+
+#. Author URI of the plugin
+msgid "https://dgtalind.id"
+msgstr ""
+
+#: includes/class-wcc-auth.php
+msgid "Invalid API key."
+msgstr ""
+
+#: includes/class-wcc-auth.php
+msgid "Authentication required. Provide X-WCC-API-Key header or WordPress Application Password."
+msgstr ""
+
+#: includes/class-wcc-auth.php
+msgid "Your user account does not have permission to manage content."
+msgstr ""
+
+#: includes/class-wcc-mcp-server.php
+msgid "Invalid JSON-RPC request."
+msgstr ""
+
+#: includes/class-wcc-mcp-server.php
+msgid "Method not found."
+msgstr ""
+
+#: includes/class-wcc-mcp-server.php
+msgid "Tool \"%s\" is not available or has been disabled."
+msgstr ""
+
+#: includes/class-wcc-mcp-server.php
+msgid "Tool \"%s\" is not registered."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "title is required."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post type \"%s\" does not exist."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post created successfully.\nID: %1$d\nURL: %2$s\nStatus: %3$s"
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "post_id is required."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post with ID %d not found."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post updated successfully.\nID: %1$d\nURL: %2$s"
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post not found."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "No posts found matching the criteria."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Found %1$d posts (total: %2$d, page %3$d of %4$d):\n\n"
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Failed to delete the post."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post %d permanently deleted."
+msgstr ""
+
+#: includes/class-wcc-tools-posts.php
+msgid "Post %d moved to Trash."
+msgstr ""
+
+#: includes/class-wcc-tools-seo.php
+msgid "No Yoast SEO fields provided to update."
+msgstr ""
+
+#: includes/class-wcc-tools-seo.php
+msgid "Yoast SEO updated for post %1$d.\nUpdated fields: %2$s"
+msgstr ""
+
+#: includes/class-wcc-tools-seo.php
+msgid "No Rank Math SEO fields provided to update."
+msgstr ""
+
+#: includes/class-wcc-tools-seo.php
+msgid "Rank Math SEO updated for post %1$d.\nUpdated fields: %2$s"
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "name is required."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Category \"%1$s\" already exists. ID: %2$d"
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Category \"%1$s\" created. ID: %2$d"
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "No categories found."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Tag \"%1$s\" already exists. ID: %2$d"
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Tag \"%1$s\" created. ID: %2$d"
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "No tags found."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "post_id and category_ids are required."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Categories [%1$s] assigned to post %2$d."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "post_id and tag_ids are required."
+msgstr ""
+
+#: includes/class-wcc-tools-taxonomies.php
+msgid "Tags [%1$s] assigned to post %2$d."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "url is required."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Only http and https URLs are allowed."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Media uploaded successfully.\nAttachment ID: %1$d\nURL: %2$s"
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "No media found."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Found %1$d items (total: %2$d, page %3$d of %4$d):\n\n"
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Provide either attachment_id or image_url."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Failed to set featured image."
+msgstr ""
+
+#: includes/class-wcc-tools-media.php
+msgid "Featured image (attachment %1$d) set on post %2$d."
+msgstr ""
+
+#: admin/class-wcc-admin.php
+msgid "WP Claude Connector"
+msgstr ""
+
+#: admin/class-wcc-admin.php
+msgid "Enabled Tools"
+msgstr ""
+
+#: admin/class-wcc-admin.php
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: admin/class-wcc-admin.php
+msgid "Settings"
+msgstr ""
+
+#: admin/class-wcc-admin.php
+msgid "API key regenerated successfully. Update your Claude connector with the new key."
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Connect Claude AI to your WordPress site via Model Context Protocol (MCP)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "🔌 Connection Details"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Use these details to connect Claude AI to your WordPress site."
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "MCP Endpoint (HTTP)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "SSE Endpoint (Claude Web)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "API Key"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Copy"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Copied!"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Regenerate"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Regenerate API key? Your existing Claude connection will stop working until updated."
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Send this as the X-WCC-API-Key header or ?api_key= query parameter."
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "🚀 How to Connect Claude"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Claude.ai Web"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Claude Code (CLI)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "🛠️ Available Tools"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Enable or disable individual tools. Disabled tools will not be visible to Claude."
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Save Tool Settings"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "✅ System Status"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "WordPress REST API"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Enabled"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Application Passwords"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Available"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Requires WP 5.6+"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "SEO Plugin"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Yoast SEO"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Rank Math"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "No SEO plugin detected (Yoast or Rank Math recommended)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "PHP Version"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "(7.4+ required)"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "WP Claude Connector by %s"
+msgstr ""
+
+#: admin/partials/wcc-admin-display.php
+msgid "Plugin Page"
+msgstr ""

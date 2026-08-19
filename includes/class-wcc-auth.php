@@ -1,0 +1,133 @@
+<?php
+/**
+ * Authentication handler for MCP requests.
+ *
+ * Supports two modes:
+ *   1. WCC API Key (X-WCC-API-Key header or ?api_key query param)
+ *   2. WordPress Application Passwords (Basic Auth)
+ *
+ * @package Claude_AI_Connector
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Handles API key and Application Password authentication.
+ */
+class DMCP_Auth {
+
+	/**
+	 * Verify an incoming REST request is authenticated.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return true|WP_Error True on success, WP_Error on failure.
+	 */
+	public function verify_request( WP_REST_Request $request ) {
+		// Try API key first.
+		$api_key = $this->get_api_key_from_request( $request );
+		if ( $api_key ) {
+			return $this->verify_api_key( $api_key );
+		}
+
+		// Fall back to WordPress Application Passwords / Basic Auth.
+		return $this->verify_application_password( $request );
+	}
+
+	/**
+	 * Extract API key from headers or query param.
+	 *
+	 * Public so DMCP_MCP_Server::check_permission() can call it directly.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return string|null API key or null if not present.
+	 */
+	public function get_api_key_from_request( WP_REST_Request $request ) {
+		// 1. Custom header: X-WCC-API-Key
+		$key = $request->get_header( 'X-WCC-API-Key' );
+		if ( $key ) {
+			return sanitize_text_field( $key );
+		}
+
+		// 2. Standard Bearer token: Authorization: Bearer <key>
+		$auth_header = $request->get_header( 'Authorization' );
+		if ( $auth_header && 0 === strncasecmp( $auth_header, 'Bearer ', 7 ) ) {
+			$key = trim( substr( $auth_header, 7 ) );
+			if ( $key ) {
+				return sanitize_text_field( $key );
+			}
+		}
+
+		// 3. Query parameter: ?api_key=<key>
+		$key = $request->get_param( 'api_key' );
+		if ( $key ) {
+			return sanitize_text_field( $key );
+		}
+
+		return null;
+	}
+
+	/**
+	 * Verify the supplied API key matches the stored one.
+	 *
+	 * Public so DMCP_MCP_Server::check_permission() can call it directly.
+	 *
+	 * @param string $key Supplied API key.
+	 * @return true|WP_Error
+	 */
+	public function verify_api_key( $key ) {
+		$stored = get_option( 'dmcp_api_key', '' );
+
+		if ( empty( $stored ) || ! hash_equals( $stored, $key ) ) {
+			return new WP_Error(
+				'dmcp_invalid_api_key',
+				__( 'Invalid API key.', 'digitalindo-mcp-claude' ),
+				array( 'status' => 401 )
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Verify using WordPress Application Passwords (Basic Auth).
+	 * WordPress core handles the actual credential check; we only
+	 * confirm the current request is authenticated.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return true|WP_Error
+	 */
+	private function verify_application_password( WP_REST_Request $request ) {
+		$user = wp_get_current_user();
+
+		if ( ! $user || ! $user->exists() ) {
+			return new WP_Error(
+				'dmcp_unauthenticated',
+				__( 'Authentication required. Provide X-WCC-API-Key header or WordPress Application Password.', 'digitalindo-mcp-claude' ),
+				array( 'status' => 401 )
+			);
+		}
+
+		if ( ! user_can( $user, 'edit_posts' ) ) {
+			return new WP_Error(
+				'dmcp_forbidden',
+				__( 'Your user account does not have permission to manage content.', 'digitalindo-mcp-claude' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Regenerate and save a new API key.
+	 *
+	 * @return string New API key.
+	 */
+	public static function regenerate_api_key() {
+		$key = wp_generate_password( 40, false );
+		update_option( 'dmcp_api_key', $key );
+		return $key;
+	}
+}
