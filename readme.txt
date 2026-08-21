@@ -1,14 +1,14 @@
 === Digitalindo MCP for Claude AI ===
-Contributors:      abdhannan, digitalindo
-Tags:              claude, ai, mcp, rest api, content management
+Contributors:      digitalindo, abd-hannan
+Tags:              claude, ai, mcp, woocommerce, seo
 Requires at least: 5.6
 Tested up to:      7.0
 Requires PHP:      7.4
-Stable tag:        1.0.0
+Stable tag:        1.1.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude AI to your WordPress site via MCP. Manage posts, categories, tags, media, and SEO — all from Claude AI.
+Connect Claude AI to WordPress via MCP — manage posts, SEO, media, and (with the Agency plan) WooCommerce product automation.
 
 == Description ==
 
@@ -54,6 +54,31 @@ MCP is an open standard by Anthropic that allows AI models like Claude to connec
 * Set custom slugs on any post or page
 * Auto-suggest SEO-friendly slugs based on title
 
+**💎 WooCommerce Product Automation (Agency plan)**
+* Create and update WooCommerce products — simple or variable — with Claude
+* Set product price, sale price, SKU, weight, and dimensions
+* Full stock management: update stock quantity and stock status per product or variation
+* Create and assign WooCommerce product categories and product tags
+* Manage product variations and attributes (e.g. Color, Size) for variable products
+* Set custom fields / meta (ACF-compatible) on any product or post
+* Works alongside the existing Yoast SEO and Rank Math tools for full WooCommerce SEO coverage
+* *Requires WooCommerce installed and an active Agency plan license — see "Premium Plans" below*
+
+---
+
+### 💎 Premium Plans
+
+The core plugin — post management, SEO automation, categories/tags, and media tools — is **completely free** and fully functional with no purchase required.
+
+Paid plans unlock higher usage limits and advanced automation, including WooCommerce product management on the Agency plan:
+
+* **Free** — Create/manage posts, categories & tags
+* **Starter** — Unlimited posts, SEO tools, media & featured images, scheduled posts
+* **Pro** — Everything in Starter + bulk post creation, custom fields (ACF), priority support
+* **Agency** — Everything in Pro + full WooCommerce product automation, unlimited sites
+
+Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
+
 ---
 
 ### 🚀 How to Connect Claude to WordPress
@@ -74,6 +99,8 @@ After connecting, you can tell Claude:
 * *"Update post ID 42: change the slug to 'top-10-seo-tips-2025' and set the focus keyword to 'SEO tips'."*
 * *"List all draft posts and set their status to 'pending review'."*
 * *"Upload this image and set it as the featured image for post ID 12."*
+* *"Create a WooCommerce product called 'Wireless Mouse', price 199000, SKU WM-001, add it to the 'Electronics' category, and set stock to 50 units."* (Agency plan)
+* *"Update stock for product ID 87 to out of stock."* (Agency plan)
 
 ---
 
@@ -110,6 +137,7 @@ For information about how Claude AI handles data, see Anthropic's privacy policy
 * PHP 7.4 or higher
 * WordPress REST API must be enabled (default)
 * Claude.ai Pro/Team account, or Claude Code CLI
+* WooCommerce (optional — only required for the premium WooCommerce product automation tools)
 
 ---
 
@@ -126,6 +154,8 @@ Digitalindo MCP for Claude AI is developed and maintained by **Abd Hannan** at [
 * SEO meta management through natural language commands
 * MCP server for WordPress developers
 * Content workflow automation for agencies
+* WooCommerce product automation — bulk product creation, stock updates, and catalog management via AI
+* E-commerce content and SEO automation for online stores
 
 == Installation ==
 
@@ -184,6 +214,14 @@ Each site in a multisite network needs its own API key. The plugin is compatible
 
 No. Installation is the same as any WordPress plugin. The settings page gives you everything you need to connect Claude.
 
+= Does this plugin support WooCommerce? =
+
+Yes. WooCommerce product management (create/update products, categories, tags, stock, price, variations, and custom fields) is available on the **Agency plan**. The free version does not include WooCommerce tools, but every other feature listed above is completely free.
+
+= Is the free version fully functional, or is it a limited trial? =
+
+The free plan is fully functional for post, SEO, category, tag, and media management — no time limit, no feature crippling. Paid plans (Starter, Pro, Agency) add higher usage limits and advanced automation such as bulk posting, custom fields, and WooCommerce tools.
+
 == Screenshots ==
 
 1. Settings page — copy your MCP endpoint URL and API key
@@ -192,6 +230,14 @@ No. Installation is the same as any WordPress plugin. The settings page gives yo
 4. Post created in WordPress dashboard with all fields populated
 
 == Changelog ==
+
+= 1.1.0 =
+* Added: WooCommerce product automation tools (Agency plan) — wc_create_product, wc_update_product, wc_get_product, wc_list_products, wc_delete_product
+* Added: WooCommerce category/tag tools — wc_create_product_category, wc_list_product_categories, wc_create_product_tag, wc_list_product_tags
+* Added: WooCommerce stock and variation tools — wc_update_stock, wc_create_product_variation, wc_list_product_variations, wc_update_product_variation
+* Added: wc_set_custom_field for setting post meta / ACF fields on any product or post
+* Added: Freemius licensing integration for premium plan management (Free, Starter, Pro, Agency)
+* Existing SEO tools (set_yoast_seo, set_rankmath_seo) now documented as working on WooCommerce products out of the box
 
 = 1.0.0 =
 * Initial release
@@ -205,6 +251,9 @@ No. Installation is the same as any WordPress plugin. The settings page gives yo
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds optional WooCommerce product automation (Agency plan) and premium plan management. No breaking changes — all existing free tools are unaffected.
 
 = 1.0.0 =
 Initial release. No upgrade steps required.

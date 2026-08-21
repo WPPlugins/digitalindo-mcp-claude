@@ -3,7 +3,7 @@
  * Plugin Name:       Digitalindo MCP for Claude AI
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       Connect Claude AI to your WordPress site via MCP (Model Context Protocol). Manage posts, categories, tags, media, and SEO meta — directly from Claude AI without opening the dashboard.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,12 +21,57 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.0.0' );
+define( 'DMCP_VERSION',       '1.1.0' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
 define( 'DMCP_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'DMCP_MCP_NAMESPACE', 'dmcp/v1' );
+
+// ─── Freemius SDK (licensing, upgrades, premium feature gating) ───────────────
+if ( ! function_exists( 'dmcp_fs' ) ) {
+	/**
+	 * Freemius SDK helper — lazy singleton accessor.
+	 *
+	 * Used to gate premium-only tools (e.g. WooCommerce automation) behind an
+	 * active paid license, while keeping the free feature set fully functional
+	 * without any purchase, per WordPress.org plugin guidelines.
+	 *
+	 * @return Freemius
+	 */
+	function dmcp_fs() {
+		global $dmcp_fs;
+
+		if ( ! isset( $dmcp_fs ) ) {
+			require_once DMCP_PLUGIN_DIR . 'freemius/start.php';
+
+			$dmcp_fs = fs_dynamic_init(
+				array(
+					'id'                  => '29627',
+					'slug'                => 'claude-ai-connector',
+					'type'                => 'plugin',
+					'public_key'          => 'pk_0c411c2c7255013d47d4ea21ea534',
+					'is_premium'          => false,
+					'has_premium_version' => true,
+					'has_addons'          => false,
+					'has_paid_plans'      => true,
+					'is_org_compliant'    => true,
+					'menu'                => array(
+						'slug'    => 'digitalindo-mcp-claude',
+						'account' => true,
+						'contact' => false,
+						'support' => false,
+					),
+				)
+			);
+		}
+
+		return $dmcp_fs;
+	}
+
+	dmcp_fs();
+	do_action( 'dmcp_fs_loaded' );
+}
 
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 
@@ -58,6 +103,7 @@ final class Digitalindo_MCP {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-seo.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-taxonomies.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-media.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-woocommerce.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-mcp-server.php';
 
 		if ( is_admin() ) {

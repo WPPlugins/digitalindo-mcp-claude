@@ -212,6 +212,7 @@ class DMCP_Admin {
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
 			new DMCP_Tools_Media(),
+			new DMCP_Tools_WooCommerce(),
 		);
 
 		$all = array();
