@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, woocommerce, seo
 Requires at least: 5.6
 Tested up to:      7.0
 Requires PHP:      7.4
-Stable tag:        1.1.0
+Stable tag:        1.2.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,8 @@ MCP is an open standard by Anthropic that allows AI models like Claude to connec
 * Upload images to the media library
 * List media files
 * Set featured images on posts
+* Search and import free stock photos from Pixabay and Unsplash (bring your own free API key)
+* 💎 Automatic WebP conversion on upload/import (Pro plan)
 
 **Slug & Permalink Control**
 * Set custom slugs on any post or page
@@ -74,7 +76,7 @@ Paid plans unlock higher usage limits and advanced automation, including WooComm
 
 * **Free** — Create/manage posts, categories & tags
 * **Starter** — Unlimited posts, SEO tools, media & featured images, scheduled posts
-* **Pro** — Everything in Starter + bulk post creation, custom fields (ACF), priority support
+* **Pro** — Everything in Starter + bulk post creation, custom fields (ACF), automatic WebP image conversion, priority support
 * **Agency** — Everything in Pro + full WooCommerce product automation, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
@@ -99,6 +101,8 @@ After connecting, you can tell Claude:
 * *"Update post ID 42: change the slug to 'top-10-seo-tips-2025' and set the focus keyword to 'SEO tips'."*
 * *"List all draft posts and set their status to 'pending review'."*
 * *"Upload this image and set it as the featured image for post ID 12."*
+* *"Search Pixabay for 'mountain landscape' and set the best result as the featured image for post ID 30."*
+* *"Import this Unsplash photo and convert it to WebP."* (Pro plan)
 * *"Create a WooCommerce product called 'Wireless Mouse', price 199000, SKU WM-001, add it to the 'Electronics' category, and set stock to 50 units."* (Agency plan)
 * *"Update stock for product ID 87 to out of stock."* (Agency plan)
 
@@ -117,7 +121,14 @@ After connecting, you can tell Claude:
 
 ### 🔒 External Services
 
-This plugin does **not** transmit your data to any external service. All communication happens directly between Claude AI and your WordPress REST API endpoint. Your credentials and content stay on your server.
+By default, this plugin does **not** transmit your data to any external service. All core communication happens directly between Claude AI and your WordPress REST API endpoint. Your credentials and content stay on your server.
+
+Two features connect to third-party services, and only run when you explicitly configure and use them:
+
+* **Pixabay** — used only when you add a Pixabay API key on the settings page and call the `search_stock_photos` or `import_stock_photo` tools with source=pixabay. Your search keyword is sent to `pixabay.com/api/`. See Pixabay's Terms of Service: https://pixabay.com/service/terms/
+* **Unsplash** — used only when you add an Unsplash Access Key on the settings page and call the same tools with source=unsplash. Your search keyword is sent to `api.unsplash.com`, and (per Unsplash's API guidelines) a download-tracking request is sent when you import a photo. See Unsplash's API Guidelines and Terms: https://unsplash.com/api-terms
+
+Neither service receives your post content, credentials, or any data beyond the search keyword you provide.
 
 For information about how Claude AI handles data, see Anthropic's privacy policy at https://www.anthropic.com/privacy
 
@@ -192,7 +203,7 @@ Yes. Add the MCP server config to your `~/.claude/claude_desktop_config.json` fi
 
 = Is my WordPress data sent to Anthropic or any third party? =
 
-No. Your data stays on your server. The plugin only exposes a local API endpoint. Claude AI connects directly to your WordPress site — no middleman.
+No, not by default. Your data stays on your server, and the plugin only exposes a local API endpoint — Claude AI connects directly to your WordPress site, no middleman. The one exception: if you configure a Pixabay or Unsplash API key and use the stock photo tools, your search keyword is sent to that provider. See "External Services" above.
 
 = Does it support custom post types? =
 
@@ -220,7 +231,15 @@ Yes. WooCommerce product management (create/update products, categories, tags, s
 
 = Is the free version fully functional, or is it a limited trial? =
 
-The free plan is fully functional for post, SEO, category, tag, and media management — no time limit, no feature crippling. Paid plans (Starter, Pro, Agency) add higher usage limits and advanced automation such as bulk posting, custom fields, and WooCommerce tools.
+The free plan is fully functional for post, SEO, category, tag, and media management — no time limit, no feature crippling. Paid plans (Starter, Pro, Agency) add higher usage limits and advanced automation such as bulk posting, custom fields, WebP conversion, and WooCommerce tools.
+
+= Do I need a Pixabay or Unsplash account to use stock photos? =
+
+Yes, but both offer a free API key. Get one from pixabay.com/api/docs/ or unsplash.com/developers, then paste it into Settings → Digitalindo MCP for Claude AI → Stock Photos. This works on every plan, including Free.
+
+= Does WebP conversion work on any image? =
+
+It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's tools. It requires the Pro plan (or higher) and a server whose image library (GD or ImageMagick) supports WebP output — most modern hosts do.
 
 == Screenshots ==
 
@@ -230,6 +249,12 @@ The free plan is fully functional for post, SEO, category, tag, and media manage
 4. Post created in WordPress dashboard with all fields populated
 
 == Changelog ==
+
+= 1.2.0 =
+* Added: search_stock_photos and import_stock_photo tools — search and import free stock photos from Pixabay and Unsplash (free, requires your own API key on the settings page)
+* Added: automatic WebP conversion (Pro plan) — new convert_webp parameter on upload_media, set_featured_image, and import_stock_photo
+* Added: Stock Photos settings section for Pixabay/Unsplash API keys
+* Added: External Services disclosure for Pixabay and Unsplash API calls
 
 = 1.1.0 =
 * Added: WooCommerce product automation tools (Agency plan) — wc_create_product, wc_update_product, wc_get_product, wc_list_products, wc_delete_product
@@ -251,6 +276,9 @@ The free plan is fully functional for post, SEO, category, tag, and media manage
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds free stock photo search/import (Pixabay, Unsplash) and Pro-plan WebP conversion. No breaking changes.
 
 = 1.1.0 =
 Adds optional WooCommerce product automation (Agency plan) and premium plan management. No breaking changes — all existing free tools are unaffected.

@@ -57,6 +57,7 @@ class DMCP_MCP_Server {
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
 			new DMCP_Tools_Media(),
+			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
 		);
 

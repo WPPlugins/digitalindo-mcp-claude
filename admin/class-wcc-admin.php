@@ -66,6 +66,21 @@ class DMCP_Admin {
 			'digitalindo-mcp-claude',
 			'dmcp_main'
 		);
+
+		add_settings_section(
+			'dmcp_stock_photos',
+			'',
+			'__return_empty_string',
+			'digitalindo-mcp-claude'
+		);
+
+		add_settings_field(
+			'dmcp_stock_photo_keys',
+			__( 'Stock Photo API Keys', 'digitalindo-mcp-claude' ),
+			array( $this, 'render_stock_photo_keys_field' ),
+			'digitalindo-mcp-claude',
+			'dmcp_stock_photos'
+		);
 	}
 
 	/**
@@ -92,6 +107,9 @@ class DMCP_Admin {
 			$output['content_format'] = 'block';
 		}
 
+		$output['pixabay_api_key']     = isset( $input['pixabay_api_key'] ) ? sanitize_text_field( $input['pixabay_api_key'] ) : '';
+		$output['unsplash_access_key'] = isset( $input['unsplash_access_key'] ) ? sanitize_text_field( $input['unsplash_access_key'] ) : '';
+
 		return $output;
 	}
 
@@ -116,6 +134,52 @@ class DMCP_Admin {
 			);
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Render the Pixabay / Unsplash API key fields.
+	 */
+	public function render_stock_photo_keys_field() {
+		$settings     = get_option( 'dmcp_settings', array() );
+		$pixabay_key  = isset( $settings['pixabay_api_key'] ) ? $settings['pixabay_api_key'] : '';
+		$unsplash_key = isset( $settings['unsplash_access_key'] ) ? $settings['unsplash_access_key'] : '';
+		?>
+		<p class="description">
+			<?php esc_html_e( 'Optional — add free API keys to let Claude search and import stock photos from Pixabay and/or Unsplash via the search_stock_photos and import_stock_photo tools.', 'digitalindo-mcp-claude' ); ?>
+		</p>
+		<table class="form-table" role="presentation" style="margin-top:0;">
+			<tr>
+				<th scope="row"><label for="dmcp_pixabay_api_key"><?php esc_html_e( 'Pixabay API Key', 'digitalindo-mcp-claude' ); ?></label></th>
+				<td>
+					<input type="text" id="dmcp_pixabay_api_key" name="dmcp_settings[pixabay_api_key]" value="<?php echo esc_attr( $pixabay_key ); ?>" class="regular-text" autocomplete="off" />
+					<p class="description">
+						<?php
+						printf(
+							/* translators: %s: link to Pixabay API docs */
+							esc_html__( 'Get a free key at %s.', 'digitalindo-mcp-claude' ),
+							'<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer">pixabay.com/api/docs</a>'
+						);
+						?>
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="dmcp_unsplash_access_key"><?php esc_html_e( 'Unsplash Access Key', 'digitalindo-mcp-claude' ); ?></label></th>
+				<td>
+					<input type="text" id="dmcp_unsplash_access_key" name="dmcp_settings[unsplash_access_key]" value="<?php echo esc_attr( $unsplash_key ); ?>" class="regular-text" autocomplete="off" />
+					<p class="description">
+						<?php
+						printf(
+							/* translators: %s: link to Unsplash developers page */
+							esc_html__( 'Get a free key at %s.', 'digitalindo-mcp-claude' ),
+							'<a href="https://unsplash.com/developers" target="_blank" rel="noopener noreferrer">unsplash.com/developers</a>'
+						);
+						?>
+					</p>
+				</td>
+			</tr>
+		</table>
+		<?php
 	}
 
 	/**
@@ -212,6 +276,7 @@ class DMCP_Admin {
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
 			new DMCP_Tools_Media(),
+			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
 		);
 

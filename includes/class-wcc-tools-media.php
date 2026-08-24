@@ -48,6 +48,7 @@ class DMCP_Tools_Media {
 						'caption'     => array( 'type' => 'string', 'description' => 'Media caption.' ),
 						'alt_text'    => array( 'type' => 'string', 'description' => 'Image alt text for accessibility and SEO.' ),
 						'post_id'     => array( 'type' => 'integer', 'description' => 'Attach media to this post ID (optional).' ),
+						'convert_webp' => array( 'type' => 'boolean', 'description' => 'Convert the image to WebP after upload. Requires the Pro plan or higher.' ),
 					),
 					'required' => array( 'url' ),
 				),
@@ -75,6 +76,7 @@ class DMCP_Tools_Media {
 						'attachment_id' => array( 'type' => 'integer', 'description' => 'Media library attachment ID.' ),
 						'image_url'     => array( 'type' => 'string', 'description' => 'URL of the image (will be uploaded to media library first).' ),
 						'alt_text'      => array( 'type' => 'string', 'description' => 'Alt text for the image (used when importing from URL).' ),
+						'convert_webp'  => array( 'type' => 'boolean', 'description' => 'Convert the image to WebP after import (only applies when using image_url). Requires the Pro plan or higher.' ),
 					),
 					'required' => array( 'post_id' ),
 				),
@@ -134,13 +136,22 @@ class DMCP_Tools_Media {
 			update_post_meta( $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( $args['alt_text'] ) );
 		}
 
+		$webp_notice = '';
+		$webp_result = DMCP_Image_Helper::maybe_convert_to_webp( $attachment_id, ! empty( $args['convert_webp'] ) );
+
+		if ( is_wp_error( $webp_result ) ) {
+			$webp_notice = "\nWebP conversion skipped: " . $webp_result->get_error_message();
+		} elseif ( true === $webp_result ) {
+			$webp_notice = "\nConverted to WebP.";
+		}
+
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
 				/* translators: 1: attachment ID, 2: attachment URL */
 				__( "Media uploaded successfully.\nAttachment ID: %1\$d\nURL: %2\$s", 'digitalindo-mcp-claude' ),
 				$attachment_id,
 				wp_get_attachment_url( $attachment_id )
-			)
+			) . $webp_notice
 		);
 	}
 
@@ -234,6 +245,16 @@ class DMCP_Tools_Media {
 			return DMCP_MCP_Server::tool_error( __( 'Provide either attachment_id or image_url.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$webp_notice = '';
+		if ( ! empty( $args['image_url'] ) ) {
+			$webp_result = DMCP_Image_Helper::maybe_convert_to_webp( $attachment_id, ! empty( $args['convert_webp'] ) );
+			if ( is_wp_error( $webp_result ) ) {
+				$webp_notice = "\nWebP conversion skipped: " . $webp_result->get_error_message();
+			} elseif ( true === $webp_result ) {
+				$webp_notice = "\nConverted to WebP.";
+			}
+		}
+
 		$result = set_post_thumbnail( $post_id, $attachment_id );
 
 		if ( ! $result ) {
@@ -246,7 +267,7 @@ class DMCP_Tools_Media {
 				__( 'Featured image (attachment %1$d) set on post %2$d.', 'digitalindo-mcp-claude' ),
 				$attachment_id,
 				$post_id
-			)
+			) . $webp_notice
 		);
 	}
 

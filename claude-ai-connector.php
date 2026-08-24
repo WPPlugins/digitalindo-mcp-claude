@@ -3,7 +3,7 @@
  * Plugin Name:       Digitalindo MCP for Claude AI
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       Connect Claude AI to your WordPress site via MCP (Model Context Protocol). Manage posts, categories, tags, media, and SEO meta — directly from Claude AI without opening the dashboard.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.1.0' );
+define( 'DMCP_VERSION',       '1.2.0' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -102,7 +102,9 @@ final class Digitalindo_MCP {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-posts.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-seo.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-taxonomies.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-image-helper.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-media.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-stock-photos.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-woocommerce.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-mcp-server.php';
 

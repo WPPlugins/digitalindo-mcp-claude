@@ -206,6 +206,13 @@ $dmcp_upgrade_url    = 'https://dgtalindo.id/mcp-for-claude/#pricing';
 			<p><?php esc_html_e( 'Enable or disable individual tools. Disabled tools will not be visible to Claude.', 'digitalindo-mcp-claude' ); ?></p>
 
 			<?php do_settings_fields( 'digitalindo-mcp-claude', 'dmcp_main' ); ?>
+		</div>
+
+		<!-- Stock Photo API Keys -->
+		<div class="wcc-card">
+			<h2><?php esc_html_e( '🖼️ Stock Photos', 'digitalindo-mcp-claude' ); ?></h2>
+
+			<?php do_settings_fields( 'digitalindo-mcp-claude', 'dmcp_stock_photos' ); ?>
 
 			<?php submit_button( __( 'Save Settings', 'digitalindo-mcp-claude' ) ); ?>
 		</div>
