@@ -59,6 +59,7 @@ class DMCP_MCP_Server {
 			new DMCP_Tools_Media(),
 			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
+			new DMCP_Tools_Elementor(),
 		);
 
 		foreach ( $sources as $source ) {
@@ -458,7 +459,7 @@ class DMCP_MCP_Server {
 
 		// Destructive operations require delete_posts capability for WP user sessions.
 		// API-key callers are trusted as admins; this check only applies to cookie/app-password auth.
-		$destructive_tools = array( 'delete_post', 'wc_delete_product' );
+		$destructive_tools = array( 'delete_post', 'wc_delete_product', 'elementor_delete_element' );
 		if ( in_array( $name, $destructive_tools, true ) ) {
 			$user = wp_get_current_user();
 			// If a user is set (non-API-key request) they must have delete_posts.

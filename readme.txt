@@ -1,14 +1,14 @@
 === Digitalindo MCP for Claude AI ===
 Contributors:      digitalindo, abd-hannan
-Tags:              claude, ai, mcp, woocommerce, seo
+Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, woocommerce
 Requires at least: 5.6
 Tested up to:      7.0
 Requires PHP:      7.4
-Stable tag:        1.2.0
+Stable tag:        1.3.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude AI to WordPress via MCP — manage posts, SEO, media, and (with the Agency plan) WooCommerce product automation.
+AI Elementor page builder for Claude — create and edit real Elementor pages, plus posts, SEO, media, and WooCommerce automation, all via MCP.
 
 == Description ==
 
@@ -21,6 +21,22 @@ Works with Claude.ai (web), Claude Code (CLI), and any MCP-compatible AI client.
 ### 🔌 What is MCP (Model Context Protocol)?
 
 MCP is an open standard by Anthropic that allows AI models like Claude to connect to external tools and services. Claude AI Connector exposes your WordPress site as an MCP server — so Claude can read and write content just like a human would.
+
+---
+
+### 🚀 AI Elementor Page Builder — Create Pages with AI, Not Just Posts
+
+**Most AI-WordPress connectors stop at blog posts. This one builds real Elementor pages.**
+
+Ask Claude to design a landing page, and it builds it directly inside Elementor — sections, columns, widgets, and styling — not a plain-text draft you still have to lay out by hand.
+
+* **Create Elementor pages with AI** from a single prompt: hero sections, service grids, testimonials, calls to action
+* **Edit any existing Elementor widget** — headings, icon boxes, buttons, and everything else — content and style, safely
+* **Works with Elementor Pro and third-party add-ons** (Essential Addons, Happy Addons, and more) — every widget's valid fields are read live from your site, never a fixed hardcoded list, so it stays accurate as your add-ons update
+* **Follows your site's own design**, not a generic template — Claude can analyze your existing pages first (colors, spacing, commonly-used widgets) and bind new content to your Global Colors/Fonts, so AI-built pages match your brand
+* **Structurally safe by design** — every widget setting is checked against Elementor's own live control schema before it's written, and full-page builds are all-or-nothing (an unknown widget type blocks the save, nothing gets partially written)
+
+*This AI Elementor page builder is available on the Agency plan — see "Premium Plans" below.*
 
 ---
 
@@ -66,18 +82,24 @@ MCP is an open standard by Anthropic that allows AI models like Claude to connec
 * Works alongside the existing Yoast SEO and Rank Math tools for full WooCommerce SEO coverage
 * *Requires WooCommerce installed and an active Agency plan license — see "Premium Plans" below*
 
+**💎 AI Elementor Page Builder (Agency plan)** — see the full pitch above
+* Tools: read page structure, inspect/edit any widget, insert widgets and sections, build a full page in one call, extract style patterns from existing pages
+* Live widget introspection covers Elementor core, Pro, and any installed third-party add-on
+* Global Color/Font binding and automatic CSS cache clearing on every change
+* *Requires Elementor installed and an active Agency plan license — see "Premium Plans" below*
+
 ---
 
 ### 💎 Premium Plans
 
 The core plugin — post management, SEO automation, categories/tags, and media tools — is **completely free** and fully functional with no purchase required.
 
-Paid plans unlock higher usage limits and advanced automation, including WooCommerce product management on the Agency plan:
+Paid plans unlock higher usage limits and advanced automation — including the **AI Elementor page builder** and full WooCommerce product automation on the Agency plan:
 
 * **Free** — Create/manage posts, categories & tags
 * **Starter** — Unlimited posts, SEO tools, media & featured images, scheduled posts
 * **Pro** — Everything in Starter + bulk post creation, custom fields (ACF), automatic WebP image conversion, priority support
-* **Agency** — Everything in Pro + full WooCommerce product automation, unlimited sites
+* **Agency** — Everything in Pro + 🚀 **AI Elementor page builder** (create and edit real Elementor pages with AI), full WooCommerce product automation, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 
@@ -105,6 +127,8 @@ After connecting, you can tell Claude:
 * *"Import this Unsplash photo and convert it to WebP."* (Pro plan)
 * *"Create a WooCommerce product called 'Wireless Mouse', price 199000, SKU WM-001, add it to the 'Electronics' category, and set stock to 50 units."* (Agency plan)
 * *"Update stock for product ID 87 to out of stock."* (Agency plan)
+* *"Look at how my other service pages are styled, then build a new 'Jasa Desain Grafis' page with a hero section, three service highlights, and a call to action."* (Agency plan)
+* *"Change the heading on page ID 55 to say 'Welcome to Our Studio' and use our brand's primary color."* (Agency plan)
 
 ---
 
@@ -160,11 +184,13 @@ Digitalindo MCP for Claude AI is developed and maintained by **Abd Hannan** at [
 
 ### 🔍 Target Use Cases
 
+* **AI Elementor page builder** — create landing pages and full websites with AI, styled to match your site
+* **Create pages with AI** without hand-building every section in the Elementor editor
 * WordPress AI integration for content teams
 * Automated WordPress publishing via Claude AI
 * SEO meta management through natural language commands
 * MCP server for WordPress developers
-* Content workflow automation for agencies
+* Content workflow automation for agencies and Elementor freelancers
 * WooCommerce product automation — bulk product creation, stock updates, and catalog management via AI
 * E-commerce content and SEO automation for online stores
 
@@ -229,6 +255,18 @@ No. Installation is the same as any WordPress plugin. The settings page gives yo
 
 Yes. WooCommerce product management (create/update products, categories, tags, stock, price, variations, and custom fields) is available on the **Agency plan**. The free version does not include WooCommerce tools, but every other feature listed above is completely free.
 
+= Can I create Elementor pages with AI? =
+
+Yes — this is the plugin's flagship feature. On the **Agency plan**, Claude can build a full Elementor page from a single prompt (sections, columns, widgets, styling) or edit any existing widget, including Elementor Pro and third-party add-ons. The valid fields for each widget are looked up live from Elementor itself, not a fixed list, so it stays accurate as your add-ons update.
+
+= Will an AI-built Elementor page match my site's existing design? =
+
+Since every site's Elementor setup is different, Claude can analyze your existing pages first (colors, spacing, commonly-used widgets) and bind new content to your site's Global Colors/Fonts — so AI-built pages follow your established style instead of looking generic.
+
+= Will Claude's Elementor edits break my page layout? =
+
+Every widget setting is checked against that widget's real, live control schema before it's written, and building a full page is all-or-nothing — if any part references a widget type that doesn't exist, nothing is saved. That guarantees structurally valid output. It doesn't guarantee the *design choices* are exactly what you'd have picked yourself, the same as when a person uses Elementor — review new pages before publishing, same as any AI-generated content.
+
 = Is the free version fully functional, or is it a limited trial? =
 
 The free plan is fully functional for post, SEO, category, tag, and media management — no time limit, no feature crippling. Paid plans (Starter, Pro, Agency) add higher usage limits and advanced automation such as bulk posting, custom fields, WebP conversion, and WooCommerce tools.
@@ -249,6 +287,13 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 4. Post created in WordPress dashboard with all fields populated
 
 == Changelog ==
+
+= 1.3.0 =
+* Added: Elementor page-building tools (Agency plan) — elementor_get_page_structure, elementor_get_element_details, elementor_list_widget_types, elementor_get_widget_schema, elementor_list_global_styles, elementor_extract_design_patterns
+* Added: Elementor write tools — elementor_update_widget_settings, elementor_insert_widget, elementor_insert_container, elementor_delete_element, elementor_build_page
+* Widget settings are validated against Elementor's own live control registry (core, Pro, and any active third-party add-on)
+* Global Color/Font binding support via the "globals" parameter, so AI-built content follows the site's brand
+* elementor_build_page uses all-or-nothing validation — an unknown widget type blocks the entire save
 
 = 1.2.0 =
 * Added: search_stock_photos and import_stock_photo tools — search and import free stock photos from Pixabay and Unsplash (free, requires your own API key on the settings page)
@@ -276,6 +321,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds Elementor page-building tools (Agency plan). No breaking changes.
 
 = 1.2.0 =
 Adds free stock photo search/import (Pixabay, Unsplash) and Pro-plan WebP conversion. No breaking changes.

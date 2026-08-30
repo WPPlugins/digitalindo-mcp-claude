@@ -278,6 +278,7 @@ class DMCP_Admin {
 			new DMCP_Tools_Media(),
 			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
+			new DMCP_Tools_Elementor(),
 		);
 
 		$all = array();
