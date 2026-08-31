@@ -15,7 +15,18 @@ $dmcp_connect_url    = add_query_arg( 'api_key', rawurlencode( $dmcp_api_key ), 
 $dmcp_notice         = isset( $_GET['notice'] ) ? sanitize_key( $_GET['notice'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 $dmcp_settings       = get_option( 'dmcp_settings', array() );
 $dmcp_content_format = isset( $dmcp_settings['content_format'] ) ? $dmcp_settings['content_format'] : 'block';
-$dmcp_upgrade_url    = 'https://dgtalindo.id/mcp-for-claude/#pricing';
+
+// Plan status — reads live from Freemius so this always reflects the site's actual license.
+$dmcp_fs_instance  = function_exists( 'dmcp_fs' ) ? dmcp_fs() : null;
+$dmcp_plan_title   = __( 'Free', 'digitalindo-mcp-claude' );
+$dmcp_is_top_plan  = false;
+$dmcp_upgrade_url  = 'https://dgtalindo.id/mcp-for-claude/#pricing';
+
+if ( $dmcp_fs_instance && $dmcp_fs_instance->is_registered() ) {
+	$dmcp_plan_title  = $dmcp_fs_instance->get_plan_title();
+	$dmcp_is_top_plan = $dmcp_fs_instance->is_plan( 'agency' );
+	$dmcp_upgrade_url = $dmcp_fs_instance->get_upgrade_url();
+}
 ?>
 
 <div class="wrap wcc-wrap">
@@ -36,18 +47,31 @@ $dmcp_upgrade_url    = 'https://dgtalindo.id/mcp-for-claude/#pricing';
 
 	<?php settings_errors( 'dmcp_settings_group' ); ?>
 
-	<!-- ===== Upgrade notice ===== -->
+	<!-- ===== Plan status ===== -->
+	<div class="wcc-plan-badge">
+		<?php
+		printf(
+			/* translators: %s: current plan title (Free, Starter, Pro, Agency) */
+			esc_html__( 'Current plan: %s', 'digitalindo-mcp-claude' ),
+			'<strong>' . esc_html( $dmcp_plan_title ) . '</strong>'
+		);
+		?>
+	</div>
+
+	<!-- ===== Upgrade notice — hidden once already on the top (Agency) plan ===== -->
+	<?php if ( ! $dmcp_is_top_plan ) : ?>
 	<div class="wcc-upgrade-banner">
 		<div class="wcc-upgrade-banner__inner">
 			<span class="wcc-upgrade-banner__icon">⚡</span>
 			<div>
-				<strong><?php esc_html_e( 'Need more features? Premium plans add scheduling, WooCommerce tools, bulk operations, and priority support.', 'digitalindo-mcp-claude' ); ?></strong>
+				<strong><?php esc_html_e( 'Need more features? Premium plans add scheduling, WooCommerce tools, Elementor AI page building, bulk operations, and priority support.', 'digitalindo-mcp-claude' ); ?></strong>
 			</div>
 		</div>
 		<a href="<?php echo esc_url( $dmcp_upgrade_url ); ?>" class="button button-primary wcc-upgrade-btn" target="_blank" rel="noopener noreferrer">
 			<?php esc_html_e( 'View Plans', 'digitalindo-mcp-claude' ); ?>
 		</a>
 	</div>
+	<?php endif; ?>
 
 	<!-- ===== Connection Details ===== -->
 	<div class="wcc-card">

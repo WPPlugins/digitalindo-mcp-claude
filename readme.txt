@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.0
 Requires PHP:      7.4
-Stable tag:        1.3.0
+Stable tag:        1.3.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -288,6 +288,11 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.3.1 =
+* Fixed: Freemius menu registration now correctly declares the Settings page as a submenu under Settings, so the Account/License tab attaches properly
+* Added: visible "Current plan" status on the settings page, reading live from Freemius
+* Changed: the upgrade banner now links to the correct Freemius checkout/pricing URL for this specific install (previously a static marketing link), and automatically hides once the site is already on the Agency (top) plan
+
 = 1.3.0 =
 * Added: Elementor page-building tools (Agency plan) — elementor_get_page_structure, elementor_get_element_details, elementor_list_widget_types, elementor_get_widget_schema, elementor_list_global_styles, elementor_extract_design_patterns
 * Added: Elementor write tools — elementor_update_widget_settings, elementor_insert_widget, elementor_insert_container, elementor_delete_element, elementor_build_page
@@ -321,6 +326,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Fixes Freemius account/license menu registration and adds a live plan status indicator. No breaking changes.
 
 = 1.3.0 =
 Adds Elementor page-building tools (Agency plan). No breaking changes.
