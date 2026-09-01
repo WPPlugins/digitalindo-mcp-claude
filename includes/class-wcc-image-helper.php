@@ -63,11 +63,16 @@ class DMCP_Image_Helper {
 
 		/**
 		 * Filter whether WebP conversion should be available.
-		 * Intended for local development/testing only — not used in normal operation.
+		 * Only honored when WP_DEBUG is on, so this cannot be used to bypass
+		 * licensing on a production site — it exists purely for local testing.
 		 *
 		 * @param bool $available Default availability based on license/plan.
 		 */
-		return (bool) apply_filters( 'dmcp_webp_conversion_available', $available );
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			$available = (bool) apply_filters( 'dmcp_webp_conversion_available', $available );
+		}
+
+		return $available;
 	}
 
 	/**

@@ -2,9 +2,9 @@
 Contributors:      digitalindo, abd-hannan
 Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, woocommerce
 Requires at least: 5.6
-Tested up to:      7.0
+Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.3.1
+Stable tag:        1.3.2
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -288,6 +288,13 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.3.2 =
+* Fixed: broken dashboard icon on the settings page — the icon file was being accidentally excluded from the shipped plugin package during releases since 1.1.0
+* Fixed: Freemius no longer shows a "download the premium version" prompt after upgrading — this plugin has always shipped as a single package where premium tools unlock automatically via license check, there was never a separate download
+* Hardened: the local-testing filters used to preview premium tools during development (`dmcp_woocommerce_tools_available`, `dmcp_elementor_tools_available`, `dmcp_webp_conversion_available`) are now only honored when WP_DEBUG is enabled, closing a theoretical license-bypass path on production sites
+* Confirmed: the "Enabled Tools" settings checkboxes already correctly hide premium tools when the site isn't licensed for them (no change needed, verified working)
+* Updated: Tested up to WordPress 7.1
+
 = 1.3.1 =
 * Fixed: Freemius menu registration now correctly declares the Settings page as a submenu under Settings, so the Account/License tab attaches properly
 * Added: visible "Current plan" status on the settings page, reading live from Freemius
@@ -326,6 +333,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.3.2 =
+Fixes a broken dashboard icon and an incorrect "download premium version" prompt after upgrading. Also hardens license-check security. No breaking changes.
 
 = 1.3.1 =
 Fixes Freemius account/license menu registration and adds a live plan status indicator. No breaking changes.

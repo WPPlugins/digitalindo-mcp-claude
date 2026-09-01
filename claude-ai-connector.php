@@ -3,7 +3,7 @@
  * Plugin Name:       Digitalindo MCP for Claude AI
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       AI Elementor page builder for Claude AI — create and edit real Elementor pages, plus posts, SEO, and media, via MCP (Model Context Protocol).
- * Version:           1.3.1
+ * Version:           1.3.2
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.3.1' );
+define( 'DMCP_VERSION',       '1.3.2' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -52,7 +52,15 @@ if ( ! function_exists( 'dmcp_fs' ) ) {
 					'type'                => 'plugin',
 					'public_key'          => 'pk_0c411c2c7255013d47d4ea21ea534',
 					'is_premium'          => false,
-					'has_premium_version' => true,
+					/**
+					 * Deliberately false: this plugin ships as a SINGLE package on WP.org.
+					 * Premium tools are already bundled in this same codebase and unlock
+					 * automatically via license checks (is_plan()/can_use_premium_code())
+					 * the moment a license is activated — there is no separate premium
+					 * package to download/install. Setting this true would make Freemius
+					 * show "download the premium version" prompts that lead nowhere.
+					 */
+					'has_premium_version' => false,
 					'has_addons'          => false,
 					'has_paid_plans'      => true,
 					'is_org_compliant'    => true,
