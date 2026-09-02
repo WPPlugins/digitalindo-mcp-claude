@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.3.2
+Stable tag:        1.4.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,8 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 * Set Yoast focus keyword and canonical URL
 * Set Rank Math SEO title, description, and focus keyword
 * Auto-generate SEO-friendly slugs
+* Set SEO title/description on categories, tags, and any taxonomy term (Yoast and Rank Math)
+* Set a site-wide SEO title/description template per post type — fixes SEO for hundreds of products in one call, no need to edit each one individually
 
 **Content Organization**
 * Create and assign categories
@@ -73,13 +75,14 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 * Auto-suggest SEO-friendly slugs based on title
 
 **💎 WooCommerce Product Automation (Agency plan)**
-* Create and update WooCommerce products — simple or variable — with Claude
+* Create, update, and delete WooCommerce products — simple or variable — with Claude
 * Set product price, sale price, SKU, weight, and dimensions
 * Full stock management: update stock quantity and stock status per product or variation
-* Create and assign WooCommerce product categories and product tags
-* Manage product variations and attributes (e.g. Color, Size) for variable products
+* Create, update, and delete WooCommerce product categories and product tags
+* Manage product variations and attributes (e.g. Color, Size) for variable products — including adding/fixing attributes on products that already exist, not just at creation
+* Bulk-update many products at once by filter (category, status, stock status) — with a safe dry-run preview before anything is changed
 * Set custom fields / meta (ACF-compatible) on any product or post
-* Works alongside the existing Yoast SEO and Rank Math tools for full WooCommerce SEO coverage
+* Works alongside the existing Yoast SEO and Rank Math tools (including their term/category-level and site-wide template variants) for full WooCommerce SEO coverage
 * *Requires WooCommerce installed and an active Agency plan license — see "Premium Plans" below*
 
 **💎 AI Elementor Page Builder (Agency plan)** — see the full pitch above
@@ -288,6 +291,14 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.4.0 =
+* Added: wc_update_product_category, wc_delete_product_category (Agency plan) — full CRUD on product categories, previously create/list only
+* Added: wc_set_product_attributes (Agency plan) — set/fix attributes on an existing product, not just at creation time
+* Added: wc_bulk_update_products (Agency plan) — update many products at once by filter (category, status, stock), with a safe dry-run preview by default
+* Added: set_yoast_seo_term, set_rankmath_seo_term, get_term_seo — SEO fields on categories/tags/any taxonomy term (separate storage from post-level SEO)
+* Added: get_seo_templates, set_seo_templates — read/set the site-wide SEO title & description template per post type, so SEO can be fixed for hundreds of products in a single call
+* Fixed (pre-release): Yoast term SEO writes were silently discarding all but the last field when set in sequence, due to a caching quirk in Yoast's own taxonomy-meta API — now written in a single batched call
+
 = 1.3.2 =
 * Fixed: broken dashboard icon on the settings page — the icon file was being accidentally excluded from the shipped plugin package during releases since 1.1.0
 * Fixed: Freemius no longer shows a "download the premium version" prompt after upgrading — this plugin has always shipped as a single package where premium tools unlock automatically via license check, there was never a separate download
@@ -333,6 +344,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Adds category/term SEO, site-wide SEO templates, product category update/delete, product attribute editing, and safe bulk product updates (all Agency plan except term SEO). No breaking changes.
 
 = 1.3.2 =
 Fixes a broken dashboard icon and an incorrect "download premium version" prompt after upgrading. Also hardens license-check security. No breaking changes.

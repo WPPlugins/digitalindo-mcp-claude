@@ -76,6 +76,8 @@ class DMCP_Tools_WooCommerce {
 			'wc_list_products'            => array( $this, 'wc_list_products' ),
 			'wc_delete_product'           => array( $this, 'wc_delete_product' ),
 			'wc_create_product_category'  => array( $this, 'wc_create_product_category' ),
+			'wc_update_product_category'  => array( $this, 'wc_update_product_category' ),
+			'wc_delete_product_category'  => array( $this, 'wc_delete_product_category' ),
 			'wc_list_product_categories'  => array( $this, 'wc_list_product_categories' ),
 			'wc_create_product_tag'       => array( $this, 'wc_create_product_tag' ),
 			'wc_list_product_tags'        => array( $this, 'wc_list_product_tags' ),
@@ -83,6 +85,8 @@ class DMCP_Tools_WooCommerce {
 			'wc_create_product_variation' => array( $this, 'wc_create_product_variation' ),
 			'wc_list_product_variations'  => array( $this, 'wc_list_product_variations' ),
 			'wc_update_product_variation' => array( $this, 'wc_update_product_variation' ),
+			'wc_set_product_attributes'   => array( $this, 'wc_set_product_attributes' ),
+			'wc_bulk_update_products'     => array( $this, 'wc_bulk_update_products' ),
 			'wc_set_custom_field'         => array( $this, 'wc_set_custom_field' ),
 		);
 	}
@@ -225,6 +229,33 @@ class DMCP_Tools_WooCommerce {
 				),
 			),
 			array(
+				'name'        => 'wc_update_product_category',
+				'description' => 'Update an existing WooCommerce product category. Only provided fields are changed.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'term_id'     => array( 'type' => 'integer', 'description' => 'Category term ID.' ),
+						'name'        => array( 'type' => 'string', 'description' => 'New category name.' ),
+						'slug'        => array( 'type' => 'string', 'description' => 'New slug.' ),
+						'description' => array( 'type' => 'string', 'description' => 'New description.' ),
+						'parent'      => array( 'type' => 'integer', 'description' => 'New parent category ID (0 for top-level).' ),
+						'image_url'   => array( 'type' => 'string', 'description' => 'URL of an image to sideload as the new category thumbnail.' ),
+					),
+					'required' => array( 'term_id' ),
+				),
+			),
+			array(
+				'name'        => 'wc_delete_product_category',
+				'description' => 'Delete a WooCommerce product category. Products in this category are not deleted, just uncategorized from it.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'term_id' => array( 'type' => 'integer', 'description' => 'Category term ID.' ),
+					),
+					'required' => array( 'term_id' ),
+				),
+			),
+			array(
 				'name'        => 'wc_list_product_categories',
 				'description' => 'List all WooCommerce product categories.',
 				'inputSchema' => array(
@@ -320,6 +351,60 @@ class DMCP_Tools_WooCommerce {
 						$stock_props
 					),
 					'required' => array( 'variation_id' ),
+				),
+			),
+			array(
+				'name'        => 'wc_set_product_attributes',
+				'description' => 'Set (replace) the attributes on an existing product — e.g. for turning a simple product into a variable one, or fixing/adding attributes after creation. Pass the FULL desired attribute list; this replaces whatever attributes currently exist. After adding variation-enabled attributes, use wc_create_product_variation to add the actual variations.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'product_id' => array( 'type' => 'integer', 'description' => 'Product ID.' ),
+						'attributes' => array(
+							'type'        => 'array',
+							'description' => 'e.g. [{"name":"Kapasitas","options":["1 Ton","2 Ton","3 Ton"]}].',
+							'items'       => array(
+								'type'       => 'object',
+								'properties' => array(
+									'name'    => array( 'type' => 'string' ),
+									'options' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+								),
+							),
+						),
+					),
+					'required' => array( 'product_id', 'attributes' ),
+				),
+			),
+			array(
+				'name'        => 'wc_bulk_update_products',
+				'description' => 'Update multiple products at once, matched by filters (category, status, stock_status, search). By default this is a DRY RUN — it only lists which products would be affected, without changing anything. Set dry_run=false to actually apply the updates. Capped at `limit` products per call (default 20, max 100) — for filters matching more, call again to continue.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'filters' => array(
+							'type'       => 'object',
+							'description' => 'Which products to match.',
+							'properties' => array(
+								'category'     => array( 'type' => 'integer', 'description' => 'Only products in this category ID.' ),
+								'status'       => array( 'type' => 'string', 'description' => 'Only products with this status. Default: any.' ),
+								'stock_status' => array( 'type' => 'string', 'enum' => array( 'instock', 'outofstock', 'onbackorder' ) ),
+								'search'       => array( 'type' => 'string', 'description' => 'Search keyword.' ),
+							),
+						),
+						'updates' => array(
+							'type'        => 'object',
+							'description' => 'Fields to apply to every matched product. Only status, stock_status, regular_price, and sale_price are supported (kept narrow to avoid accidentally overwriting per-product content like titles/descriptions).',
+							'properties'  => array(
+								'status'         => array( 'type' => 'string', 'enum' => array( 'draft', 'publish', 'pending', 'private' ) ),
+								'stock_status'   => array( 'type' => 'string', 'enum' => array( 'instock', 'outofstock', 'onbackorder' ) ),
+								'regular_price'  => array( 'type' => 'string' ),
+								'sale_price'     => array( 'type' => 'string' ),
+							),
+						),
+						'dry_run' => array( 'type' => 'boolean', 'description' => 'Preview only, no changes made. Default: true.' ),
+						'limit'   => array( 'type' => 'integer', 'description' => 'Max products per call. Default: 20, max: 100.' ),
+					),
+					'required' => array( 'filters', 'updates' ),
 				),
 			),
 			array(
@@ -786,6 +871,99 @@ class DMCP_Tools_WooCommerce {
 	}
 
 	/**
+	 * Update an existing product category.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function wc_update_product_category( $args ) {
+		if ( empty( $args['term_id'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'term_id is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$term_id = absint( $args['term_id'] );
+		$term    = get_term( $term_id, 'product_cat' );
+
+		if ( ! $term || is_wp_error( $term ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Product category not found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$term_args = array();
+
+		if ( isset( $args['name'] ) ) {
+			$term_args['name'] = sanitize_text_field( $args['name'] );
+		}
+		if ( isset( $args['slug'] ) ) {
+			$term_args['slug'] = sanitize_title( $args['slug'] );
+		}
+		if ( isset( $args['description'] ) ) {
+			$term_args['description'] = sanitize_textarea_field( $args['description'] );
+		}
+		if ( isset( $args['parent'] ) ) {
+			$term_args['parent'] = absint( $args['parent'] );
+		}
+
+		if ( ! empty( $term_args ) ) {
+			$result = wp_update_term( $term_id, 'product_cat', $term_args );
+			if ( is_wp_error( $result ) ) {
+				return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+			}
+		}
+
+		if ( ! empty( $args['image_url'] ) ) {
+			$attachment_id = $this->sideload_image( $args['image_url'] );
+			if ( ! is_wp_error( $attachment_id ) ) {
+				update_term_meta( $term_id, 'thumbnail_id', $attachment_id );
+			}
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: %d: term ID */
+				__( 'Product category %d updated.', 'digitalindo-mcp-claude' ),
+				$term_id
+			)
+		);
+	}
+
+	/**
+	 * Delete a product category.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function wc_delete_product_category( $args ) {
+		if ( empty( $args['term_id'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'term_id is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$term_id = absint( $args['term_id'] );
+		$term    = get_term( $term_id, 'product_cat' );
+
+		if ( ! $term || is_wp_error( $term ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Product category not found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$result = wp_delete_term( $term_id, 'product_cat' );
+
+		if ( is_wp_error( $result ) ) {
+			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+		}
+
+		if ( ! $result ) {
+			return DMCP_MCP_Server::tool_error( __( 'Failed to delete the category.', 'digitalindo-mcp-claude' ) );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: %d: term ID */
+				__( 'Product category %d deleted.', 'digitalindo-mcp-claude' ),
+				$term_id
+			)
+		);
+	}
+
+	/**
 	 * List product categories.
 	 *
 	 * @param array $args Tool arguments.
@@ -1069,6 +1247,176 @@ class DMCP_Tools_WooCommerce {
 				/* translators: %d: variation ID */
 				__( 'Variation %d updated.', 'digitalindo-mcp-claude' ),
 				$variation->get_id()
+			)
+		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Attributes & bulk operations
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Set (replace) the attributes on an existing product.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function wc_set_product_attributes( $args ) {
+		if ( empty( $args['product_id'] ) || empty( $args['attributes'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'product_id and attributes are required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$product = wc_get_product( absint( $args['product_id'] ) );
+
+		if ( ! $product ) {
+			return DMCP_MCP_Server::tool_error( __( 'Product not found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$attributes = $this->build_variation_attributes( $args['attributes'] );
+
+		if ( empty( $attributes ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'No valid attributes provided (each needs a name and at least one option).', 'digitalindo-mcp-claude' ) );
+		}
+
+		$product->set_attributes( $attributes );
+		$product->save();
+
+		$names = array_map(
+			function ( $attr ) {
+				return $attr->get_name();
+			},
+			$attributes
+		);
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: product ID, 2: attribute names */
+				__( "Attributes set on product %1\$d: %2\$s\n\nIf this is a variable product, use wc_create_product_variation to add variations for these attributes.", 'digitalindo-mcp-claude' ),
+				$product->get_id(),
+				implode( ', ', $names )
+			)
+		);
+	}
+
+	/**
+	 * Update multiple products at once, matched by filters. Dry-run by default.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function wc_bulk_update_products( $args ) {
+		if ( empty( $args['filters'] ) || ! is_array( $args['filters'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'filters is required.', 'digitalindo-mcp-claude' ) );
+		}
+		if ( empty( $args['updates'] ) || ! is_array( $args['updates'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'updates is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$filters = $args['filters'];
+		$updates = $args['updates'];
+		$dry_run = ! isset( $args['dry_run'] ) || ! empty( $args['dry_run'] );
+		$limit   = isset( $args['limit'] ) ? max( 1, min( absint( $args['limit'] ), 100 ) ) : 20;
+
+		$allowed_updates = array( 'status', 'stock_status', 'regular_price', 'sale_price' );
+		$updates         = array_intersect_key( $updates, array_flip( $allowed_updates ) );
+
+		if ( empty( $updates ) ) {
+			return DMCP_MCP_Server::tool_error(
+				sprintf(
+					/* translators: %s: comma-separated list of allowed update fields */
+					__( 'updates must contain at least one of: %s', 'digitalindo-mcp-claude' ),
+					implode( ', ', $allowed_updates )
+				)
+			);
+		}
+
+		$query_args = array(
+			'post_type'      => 'product',
+			'post_status'    => isset( $filters['status'] ) ? sanitize_key( $filters['status'] ) : 'any',
+			'posts_per_page' => $limit,
+			'fields'         => 'ids',
+		);
+
+		if ( ! empty( $filters['search'] ) ) {
+			$query_args['s'] = sanitize_text_field( $filters['search'] );
+		}
+		if ( ! empty( $filters['category'] ) ) {
+			$query_args['tax_query'] = array(
+				array(
+					'taxonomy' => 'product_cat',
+					'field'    => 'term_id',
+					'terms'    => absint( $filters['category'] ),
+				),
+			);
+		}
+		if ( ! empty( $filters['stock_status'] ) ) {
+			$query_args['meta_query'] = array(
+				array(
+					'key'   => '_stock_status',
+					'value' => sanitize_key( $filters['stock_status'] ),
+				),
+			);
+		}
+
+		$query       = new WP_Query( $query_args );
+		$product_ids = $query->posts;
+
+		if ( empty( $product_ids ) ) {
+			return DMCP_MCP_Server::tool_success( __( 'No products matched the given filters.', 'digitalindo-mcp-claude' ) );
+		}
+
+		if ( $dry_run ) {
+			$lines = array();
+			foreach ( $product_ids as $product_id ) {
+				$product = wc_get_product( $product_id );
+				if ( $product ) {
+					$lines[] = sprintf( '[%d] %s', $product->get_id(), $product->get_name() );
+				}
+			}
+
+			return DMCP_MCP_Server::tool_success(
+				sprintf(
+					/* translators: 1: number of matched products, 2: total found, 3: product list, 4: proposed updates */
+					__( "DRY RUN — no changes made.\nMatched %1\$d products (total matching filters: %2\$d, capped at limit).\n\n%3\$s\n\nWould apply: %4\$s\n\nCall again with dry_run=false to actually apply these changes.", 'digitalindo-mcp-claude' ),
+					count( $lines ),
+					$query->found_posts,
+					implode( "\n", $lines ),
+					wp_json_encode( $updates )
+				)
+			);
+		}
+
+		$changed = 0;
+		foreach ( $product_ids as $product_id ) {
+			$product = wc_get_product( $product_id );
+			if ( ! $product ) {
+				continue;
+			}
+
+			if ( isset( $updates['status'] ) ) {
+				$product->set_status( sanitize_key( $updates['status'] ) );
+			}
+			if ( isset( $updates['stock_status'] ) && in_array( $updates['stock_status'], array( 'instock', 'outofstock', 'onbackorder' ), true ) ) {
+				$product->set_stock_status( sanitize_key( $updates['stock_status'] ) );
+			}
+			if ( isset( $updates['regular_price'] ) ) {
+				$product->set_regular_price( sanitize_text_field( (string) $updates['regular_price'] ) );
+			}
+			if ( isset( $updates['sale_price'] ) ) {
+				$product->set_sale_price( sanitize_text_field( (string) $updates['sale_price'] ) );
+			}
+
+			$product->save();
+			$changed++;
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: number of products updated, 2: total found, 3: applied updates */
+				__( "Updated %1\$d products (total matching filters: %2\$d — capped at limit, call again to continue if there are more).\nApplied: %3\$s", 'digitalindo-mcp-claude' ),
+				$changed,
+				$query->found_posts,
+				wp_json_encode( $updates )
 			)
 		);
 	}
