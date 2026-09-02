@@ -76,6 +76,10 @@ class DMCP_Tools_Elementor {
 			'elementor_list_widget_types'         => array( $this, 'elementor_list_widget_types' ),
 			'elementor_get_widget_schema'         => array( $this, 'elementor_get_widget_schema' ),
 			'elementor_list_global_styles'        => array( $this, 'elementor_list_global_styles' ),
+			'elementor_set_global_color'          => array( $this, 'elementor_set_global_color' ),
+			'elementor_delete_global_color'       => array( $this, 'elementor_delete_global_color' ),
+			'elementor_set_global_font'           => array( $this, 'elementor_set_global_font' ),
+			'elementor_delete_global_font'        => array( $this, 'elementor_delete_global_font' ),
 			'elementor_extract_design_patterns'   => array( $this, 'elementor_extract_design_patterns' ),
 			'elementor_update_widget_settings'    => array( $this, 'elementor_update_widget_settings' ),
 			'elementor_insert_widget'             => array( $this, 'elementor_insert_widget' ),
@@ -147,6 +151,56 @@ class DMCP_Tools_Elementor {
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => new stdClass(),
+				),
+			),
+			array(
+				'name'        => 'elementor_set_global_color',
+				'description' => 'Create a new Global Color, or update an existing one (including the 4 default system colors: Primary/Secondary/Text/Accent) by ID. Omit "id" to create a new custom color. Changes apply site-wide wherever that color is bound via "globals".',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id'    => array( 'type' => 'string', 'description' => 'Existing color ID to update (from elementor_list_global_styles). Omit to create a new color.' ),
+						'title' => array( 'type' => 'string', 'description' => 'Color label, e.g. "Accent 2". Required when creating.' ),
+						'color' => array( 'type' => 'string', 'description' => 'Hex color value, e.g. "#FF5733".' ),
+					),
+					'required' => array( 'color' ),
+				),
+			),
+			array(
+				'name'        => 'elementor_delete_global_color',
+				'description' => 'Delete a custom Global Color by ID. The 4 default system colors (Primary/Secondary/Text/Accent) cannot be deleted, only updated via elementor_set_global_color.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id' => array( 'type' => 'string', 'description' => 'Color ID (from elementor_list_global_styles).' ),
+					),
+					'required' => array( 'id' ),
+				),
+			),
+			array(
+				'name'        => 'elementor_set_global_font',
+				'description' => 'Create a new Global Font, or update an existing one (including the 4 default system fonts: Primary/Secondary/Text/Accent) by ID. Omit "id" to create a new custom font. Changes apply site-wide wherever that font is bound via "globals".',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id'          => array( 'type' => 'string', 'description' => 'Existing font ID to update (from elementor_list_global_styles). Omit to create a new font.' ),
+						'title'       => array( 'type' => 'string', 'description' => 'Font label, e.g. "Heading Font". Required when creating.' ),
+						'font_family' => array( 'type' => 'string', 'description' => 'Font family name, e.g. "Poppins". Required when creating.' ),
+						'font_size'   => array( 'type' => 'integer', 'description' => 'Font size in px.' ),
+						'font_weight' => array( 'type' => 'string', 'description' => 'Font weight, e.g. "400", "700".' ),
+					),
+					'required' => array(),
+				),
+			),
+			array(
+				'name'        => 'elementor_delete_global_font',
+				'description' => 'Delete a custom Global Font by ID. The 4 default system fonts (Primary/Secondary/Text/Accent) cannot be deleted, only updated via elementor_set_global_font.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id' => array( 'type' => 'string', 'description' => 'Font ID (from elementor_list_global_styles).' ),
+					),
+					'required' => array( 'id' ),
 				),
 			),
 			array(
@@ -368,6 +422,105 @@ class DMCP_Tools_Elementor {
 		}
 
 		return DMCP_MCP_Server::tool_success( implode( "\n", $lines ) );
+	}
+
+	/**
+	 * Create or update a Global Color.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function elementor_set_global_color( $args ) {
+		if ( empty( $args['color'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'color is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$id    = ! empty( $args['id'] ) ? sanitize_text_field( $args['id'] ) : null;
+		$title = ! empty( $args['title'] ) ? sanitize_text_field( $args['title'] ) : null;
+		$color = sanitize_text_field( $args['color'] );
+
+		$result = DMCP_Elementor_Helper::set_global_color( $id, $title, $color );
+
+		if ( is_wp_error( $result ) ) {
+			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: color ID, 2: hex color value */
+				__( "Global color saved.\nID: %1\$s\nColor: %2\$s", 'digitalindo-mcp-claude' ),
+				$result,
+				$color
+			)
+		);
+	}
+
+	/**
+	 * Delete a custom Global Color.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function elementor_delete_global_color( $args ) {
+		if ( empty( $args['id'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'id is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$result = DMCP_Elementor_Helper::delete_global_color( sanitize_text_field( $args['id'] ) );
+
+		if ( is_wp_error( $result ) ) {
+			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf( /* translators: %s: color ID */ __( 'Global color %s deleted.', 'digitalindo-mcp-claude' ), sanitize_text_field( $args['id'] ) )
+		);
+	}
+
+	/**
+	 * Create or update a Global Font.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function elementor_set_global_font( $args ) {
+		$id          = ! empty( $args['id'] ) ? sanitize_text_field( $args['id'] ) : null;
+		$title       = ! empty( $args['title'] ) ? sanitize_text_field( $args['title'] ) : null;
+		$font_family = ! empty( $args['font_family'] ) ? sanitize_text_field( $args['font_family'] ) : null;
+		$font_size   = isset( $args['font_size'] ) ? absint( $args['font_size'] ) : null;
+		$font_weight = ! empty( $args['font_weight'] ) ? sanitize_text_field( $args['font_weight'] ) : null;
+
+		$result = DMCP_Elementor_Helper::set_global_font( $id, $title, $font_family, $font_size, $font_weight );
+
+		if ( is_wp_error( $result ) ) {
+			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf( /* translators: %s: font ID */ __( 'Global font saved. ID: %s', 'digitalindo-mcp-claude' ), $result )
+		);
+	}
+
+	/**
+	 * Delete a custom Global Font.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function elementor_delete_global_font( $args ) {
+		if ( empty( $args['id'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'id is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$result = DMCP_Elementor_Helper::delete_global_font( sanitize_text_field( $args['id'] ) );
+
+		if ( is_wp_error( $result ) ) {
+			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf( /* translators: %s: font ID */ __( 'Global font %s deleted.', 'digitalindo-mcp-claude' ), sanitize_text_field( $args['id'] ) )
+		);
 	}
 
 	/**

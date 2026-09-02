@@ -87,7 +87,41 @@ class DMCP_Auth {
 			);
 		}
 
+		$this->impersonate_administrator();
+
 		return true;
+	}
+
+	/**
+	 * Establish a real WordPress user context for API-key requests.
+	 *
+	 * The API key is admin-generated and already trusted with full content
+	 * management access, but WordPress core and third-party plugins (e.g.
+	 * Elementor's Document::save()) gate writes behind current_user_can()
+	 * checks that only pass for an actual logged-in user. Without this, those
+	 * checks silently no-op for every API-key request even though the key
+	 * itself carries full trust — impersonating an administrator here makes
+	 * that already-intended trust level actually take effect.
+	 *
+	 * No-op if a real user is already logged in (Application Password path).
+	 */
+	private function impersonate_administrator() {
+		if ( get_current_user_id() ) {
+			return;
+		}
+
+		$admins = get_users(
+			array(
+				'role'    => 'administrator',
+				'orderby' => 'ID',
+				'order'   => 'ASC',
+				'number'  => 1,
+			)
+		);
+
+		if ( ! empty( $admins ) ) {
+			wp_set_current_user( $admins[0]->ID );
+		}
 	}
 
 	/**

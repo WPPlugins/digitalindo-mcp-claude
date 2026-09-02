@@ -379,11 +379,7 @@ class DMCP_Elementor_Helper {
 	 * @return array
 	 */
 	public static function get_global_colors() {
-		if ( ! self::is_active() || ! isset( \Elementor\Plugin::$instance->kits_manager ) ) {
-			return array();
-		}
-
-		$kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit();
+		$kit = self::get_kit();
 
 		if ( ! $kit ) {
 			return array();
@@ -414,11 +410,7 @@ class DMCP_Elementor_Helper {
 	 * @return array
 	 */
 	public static function get_global_fonts() {
-		if ( ! self::is_active() || ! isset( \Elementor\Plugin::$instance->kits_manager ) ) {
-			return array();
-		}
-
-		$kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit();
+		$kit = self::get_kit();
 
 		if ( ! $kit ) {
 			return array();
@@ -441,6 +433,283 @@ class DMCP_Elementor_Helper {
 		}
 
 		return $fonts;
+	}
+
+	/**
+	 * Get the site's active Elementor Kit document.
+	 *
+	 * @return \Elementor\Core\Kits\Documents\Kit|null
+	 */
+	public static function get_kit() {
+		if ( ! self::is_active() || ! isset( \Elementor\Plugin::$instance->kits_manager ) ) {
+			return null;
+		}
+
+		$kit_id = \Elementor\Plugin::$instance->kits_manager->get_active_id();
+		if ( ! $kit_id ) {
+			return null;
+		}
+
+		/*
+		 * Bypass Elementor's document cache (Documents_Manager::get() caches by
+		 * post ID with $from_cache = true by default). Without this, calling
+		 * get_kit() more than once in the same request — e.g. updating one
+		 * color then deleting another — reads a stale in-memory settings
+		 * snapshot from before the earlier save(), silently discarding it.
+		 */
+		return \Elementor\Plugin::$instance->documents->get( $kit_id, false );
+	}
+
+	/**
+	 * Write a single top-level key into the Kit's settings, without disturbing
+	 * any other saved Kit setting.
+	 *
+	 * Elementor's Page_Settings_Manager::save_settings_to_db() REPLACES the
+	 * entire `_elementor_page_settings` postmeta with whatever array it is
+	 * given — it does not merge. Calling $kit->save(['settings' => [$key =>
+	 * $value]]) directly would therefore silently wipe out every other saved
+	 * Kit setting (other global colors/fonts, layout, custom CSS, etc). To
+	 * avoid that, we read the RAW saved meta first (not the control-defaults-
+	 * merged display settings), overwrite only $key, and save the full raw
+	 * array back — the same pattern Elementor's own Kit::add_repeater_row()
+	 * uses internally.
+	 *
+	 * @param \Elementor\Core\Kits\Documents\Kit $kit   Kit document.
+	 * @param string                             $key   Top-level settings key to write.
+	 * @param mixed                              $value New value for that key.
+	 */
+	private static function save_kit_setting( $kit, $key, $value ) {
+		$raw_settings = $kit->get_meta( '_elementor_page_settings' );
+		if ( ! is_array( $raw_settings ) ) {
+			$raw_settings = array();
+		}
+
+		$raw_settings[ $key ] = $value;
+
+		$kit->save( array( 'settings' => $raw_settings ) );
+	}
+
+	/**
+	 * Create a new global color, or update an existing one (system or custom) by ID.
+	 *
+	 * @param string|null $id    Existing color ID to update, or null to create a new one.
+	 * @param string|null $title Color label. Required when creating.
+	 * @param string      $color Hex color value.
+	 * @return string|WP_Error The color's ID on success.
+	 */
+	public static function set_global_color( $id, $title, $color ) {
+		$kit = self::get_kit();
+
+		if ( ! $kit ) {
+			return new WP_Error( 'dmcp_no_kit', __( 'No active Elementor Kit found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$settings      = $kit->get_settings_for_display();
+		$system_colors = isset( $settings['system_colors'] ) && is_array( $settings['system_colors'] ) ? $settings['system_colors'] : array();
+		$custom_colors = isset( $settings['custom_colors'] ) && is_array( $settings['custom_colors'] ) ? $settings['custom_colors'] : array();
+
+		if ( $id ) {
+			foreach ( $system_colors as $index => $c ) {
+				if ( isset( $c['_id'] ) && $c['_id'] === $id ) {
+					$system_colors[ $index ]['color'] = $color;
+					if ( $title ) {
+						$system_colors[ $index ]['title'] = $title;
+					}
+					self::save_kit_setting( $kit, 'system_colors', $system_colors );
+					return $id;
+				}
+			}
+			foreach ( $custom_colors as $index => $c ) {
+				if ( isset( $c['_id'] ) && $c['_id'] === $id ) {
+					$custom_colors[ $index ]['color'] = $color;
+					if ( $title ) {
+						$custom_colors[ $index ]['title'] = $title;
+					}
+					self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+					return $id;
+				}
+			}
+			return new WP_Error( 'dmcp_color_not_found', __( 'No global color found with that ID.', 'digitalindo-mcp-claude' ) );
+		}
+
+		if ( empty( $title ) ) {
+			return new WP_Error( 'dmcp_title_required', __( 'title is required when creating a new global color.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$new_id            = 'custom_' . self::generate_element_id();
+		$custom_colors[]   = array(
+			'_id'   => $new_id,
+			'title' => $title,
+			'color' => $color,
+		);
+
+		self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+
+		return $new_id;
+	}
+
+	/**
+	 * Delete a custom global color by ID. The 4 default system colors
+	 * (Primary/Secondary/Text/Accent) cannot be deleted, only updated.
+	 *
+	 * @param string $id Color ID.
+	 * @return true|WP_Error
+	 */
+	public static function delete_global_color( $id ) {
+		$kit = self::get_kit();
+
+		if ( ! $kit ) {
+			return new WP_Error( 'dmcp_no_kit', __( 'No active Elementor Kit found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$settings      = $kit->get_settings_for_display();
+		$system_colors = isset( $settings['system_colors'] ) && is_array( $settings['system_colors'] ) ? $settings['system_colors'] : array();
+
+		foreach ( $system_colors as $c ) {
+			if ( isset( $c['_id'] ) && $c['_id'] === $id ) {
+				return new WP_Error(
+					'dmcp_cannot_delete_system_color',
+					__( 'This is one of the 4 default system colors (Primary/Secondary/Text/Accent) and cannot be deleted — you can only update its value with elementor_set_global_color.', 'digitalindo-mcp-claude' )
+				);
+			}
+		}
+
+		$custom_colors = isset( $settings['custom_colors'] ) && is_array( $settings['custom_colors'] ) ? $settings['custom_colors'] : array();
+		$filtered      = array_values(
+			array_filter(
+				$custom_colors,
+				function ( $c ) use ( $id ) {
+					return ! isset( $c['_id'] ) || $c['_id'] !== $id;
+				}
+			)
+		);
+
+		if ( count( $filtered ) === count( $custom_colors ) ) {
+			return new WP_Error( 'dmcp_color_not_found', __( 'No custom global color found with that ID.', 'digitalindo-mcp-claude' ) );
+		}
+
+		self::save_kit_setting( $kit, 'custom_colors', $filtered );
+
+		return true;
+	}
+
+	/**
+	 * Create a new global font, or update an existing one (system or custom) by ID.
+	 *
+	 * @param string|null $id          Existing font ID to update, or null to create a new one.
+	 * @param string|null $title       Font label. Required when creating.
+	 * @param string|null $font_family Font family name.
+	 * @param int|null    $font_size   Font size in px.
+	 * @param string|null $font_weight Font weight, e.g. "400", "700".
+	 * @return string|WP_Error The font's ID on success.
+	 */
+	public static function set_global_font( $id, $title, $font_family, $font_size = null, $font_weight = null ) {
+		$kit = self::get_kit();
+
+		if ( ! $kit ) {
+			return new WP_Error( 'dmcp_no_kit', __( 'No active Elementor Kit found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$settings          = $kit->get_settings_for_display();
+		$system_typography = isset( $settings['system_typography'] ) && is_array( $settings['system_typography'] ) ? $settings['system_typography'] : array();
+		$custom_typography = isset( $settings['custom_typography'] ) && is_array( $settings['custom_typography'] ) ? $settings['custom_typography'] : array();
+
+		$apply_fields = function ( &$item ) use ( $title, $font_family, $font_size, $font_weight ) {
+			if ( $title ) {
+				$item['title'] = $title;
+			}
+			$item['typography_typography'] = 'custom';
+			if ( $font_family ) {
+				$item['typography_font_family'] = $font_family;
+			}
+			if ( $font_size ) {
+				$item['typography_font_size'] = array(
+					'unit' => 'px',
+					'size' => $font_size,
+				);
+			}
+			if ( $font_weight ) {
+				$item['typography_font_weight'] = (string) $font_weight;
+			}
+		};
+
+		if ( $id ) {
+			foreach ( $system_typography as $index => $t ) {
+				if ( isset( $t['_id'] ) && $t['_id'] === $id ) {
+					$apply_fields( $system_typography[ $index ] );
+					self::save_kit_setting( $kit, 'system_typography', $system_typography );
+					return $id;
+				}
+			}
+			foreach ( $custom_typography as $index => $t ) {
+				if ( isset( $t['_id'] ) && $t['_id'] === $id ) {
+					$apply_fields( $custom_typography[ $index ] );
+					self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+					return $id;
+				}
+			}
+			return new WP_Error( 'dmcp_font_not_found', __( 'No global font found with that ID.', 'digitalindo-mcp-claude' ) );
+		}
+
+		if ( empty( $title ) || empty( $font_family ) ) {
+			return new WP_Error( 'dmcp_fields_required', __( 'title and font_family are required when creating a new global font.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$new_item = array(
+			'_id'   => 'custom_' . self::generate_element_id(),
+			'title' => $title,
+		);
+		$apply_fields( $new_item );
+
+		$custom_typography[] = $new_item;
+		self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+
+		return $new_item['_id'];
+	}
+
+	/**
+	 * Delete a custom global font by ID. The 4 default system fonts
+	 * (Primary/Secondary/Text/Accent) cannot be deleted, only updated.
+	 *
+	 * @param string $id Font ID.
+	 * @return true|WP_Error
+	 */
+	public static function delete_global_font( $id ) {
+		$kit = self::get_kit();
+
+		if ( ! $kit ) {
+			return new WP_Error( 'dmcp_no_kit', __( 'No active Elementor Kit found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$settings          = $kit->get_settings_for_display();
+		$system_typography = isset( $settings['system_typography'] ) && is_array( $settings['system_typography'] ) ? $settings['system_typography'] : array();
+
+		foreach ( $system_typography as $t ) {
+			if ( isset( $t['_id'] ) && $t['_id'] === $id ) {
+				return new WP_Error(
+					'dmcp_cannot_delete_system_font',
+					__( 'This is one of the 4 default system fonts (Primary/Secondary/Text/Accent) and cannot be deleted — you can only update it with elementor_set_global_font.', 'digitalindo-mcp-claude' )
+				);
+			}
+		}
+
+		$custom_typography = isset( $settings['custom_typography'] ) && is_array( $settings['custom_typography'] ) ? $settings['custom_typography'] : array();
+		$filtered           = array_values(
+			array_filter(
+				$custom_typography,
+				function ( $t ) use ( $id ) {
+					return ! isset( $t['_id'] ) || $t['_id'] !== $id;
+				}
+			)
+		);
+
+		if ( count( $filtered ) === count( $custom_typography ) ) {
+			return new WP_Error( 'dmcp_font_not_found', __( 'No custom global font found with that ID.', 'digitalindo-mcp-claude' ) );
+		}
+
+		self::save_kit_setting( $kit, 'custom_typography', $filtered );
+
+		return true;
 	}
 
 	/**

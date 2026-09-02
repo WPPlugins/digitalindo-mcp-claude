@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.4.0
+Stable tag:        1.5.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,8 +88,14 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 **💎 AI Elementor Page Builder (Agency plan)** — see the full pitch above
 * Tools: read page structure, inspect/edit any widget, insert widgets and sections, build a full page in one call, extract style patterns from existing pages
 * Live widget introspection covers Elementor core, Pro, and any installed third-party add-on
-* Global Color/Font binding and automatic CSS cache clearing on every change
+* Full Global Color and Global Font CRUD — create new brand colors/typography, update or delete existing ones, not just read/bind — with automatic CSS cache clearing on every change
 * *Requires Elementor installed and an active Agency plan license — see "Premium Plans" below*
+
+**💎 Custom Fields (Pro plan)**
+* Full CRUD (read, create, update, delete) on custom fields / post meta for any post, page, or product
+* Full CRUD on custom fields / term meta for categories, product categories, brands, tags, and any custom taxonomy
+* ACF-compatible — works with values already saved by Advanced Custom Fields
+* *Requires an active Pro plan license (included in Agency) — see "Premium Plans" below*
 
 ---
 
@@ -101,7 +107,7 @@ Paid plans unlock higher usage limits and advanced automation — including the 
 
 * **Free** — Create/manage posts, categories & tags
 * **Starter** — Unlimited posts, SEO tools, media & featured images, scheduled posts
-* **Pro** — Everything in Starter + bulk post creation, custom fields (ACF), automatic WebP image conversion, priority support
+* **Pro** — Everything in Starter + bulk post creation, full custom fields CRUD (ACF-compatible, posts and taxonomy terms alike), automatic WebP image conversion, priority support
 * **Agency** — Everything in Pro + 🚀 **AI Elementor page builder** (create and edit real Elementor pages with AI), full WooCommerce product automation, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
@@ -132,6 +138,8 @@ After connecting, you can tell Claude:
 * *"Update stock for product ID 87 to out of stock."* (Agency plan)
 * *"Look at how my other service pages are styled, then build a new 'Jasa Desain Grafis' page with a hero section, three service highlights, and a call to action."* (Agency plan)
 * *"Change the heading on page ID 55 to say 'Welcome to Our Studio' and use our brand's primary color."* (Agency plan)
+* *"Add a custom field 'ingredients' to product ID 87, and the same field to every product in the 'Snacks' category."* (Pro plan)
+* *"Update our Elementor brand colors: change the primary color to #1A73E8 and add a new accent color called 'Sale Red'."* (Agency plan)
 
 ---
 
@@ -291,6 +299,14 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.5.0 =
+* Added: full custom field CRUD (Pro plan) — set_custom_field, get_custom_field, list_custom_fields, delete_custom_field for posts, pages, and products; set_term_custom_field, get_term_custom_field, list_term_custom_fields, delete_term_custom_field for categories, product categories, brands, tags, and any custom taxonomy
+* Added: Elementor Global Color CRUD (Agency plan) — elementor_set_global_color, elementor_delete_global_color; create new brand colors or update/delete existing ones, not just read
+* Added: Elementor Global Font CRUD (Agency plan) — elementor_set_global_font, elementor_delete_global_font; same for typography presets
+* Fixed (pre-release): API-key authenticated requests never established a real WordPress user context, so any write gated by a WordPress capability check (such as Elementor's Kit/Global Style save) silently failed while reporting success — API-key requests now correctly resolve to the site administrator, as originally intended
+* Fixed (pre-release): saving an Elementor Global Color or Font replaced the entire Kit settings record instead of merging into it, which could silently discard other unrelated Kit settings on every write — writes now merge safely into the existing settings
+* Both fixes above were caught during this release's own testing and never shipped to users
+
 = 1.4.0 =
 * Added: wc_update_product_category, wc_delete_product_category (Agency plan) — full CRUD on product categories, previously create/list only
 * Added: wc_set_product_attributes (Agency plan) — set/fix attributes on an existing product, not just at creation time
@@ -344,6 +360,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Adds full custom field CRUD for posts and taxonomy terms (Pro plan) and Elementor Global Color/Font CRUD (Agency plan). No breaking changes.
 
 = 1.4.0 =
 Adds category/term SEO, site-wide SEO templates, product category update/delete, product attribute editing, and safe bulk product updates (all Agency plan except term SEO). No breaking changes.
