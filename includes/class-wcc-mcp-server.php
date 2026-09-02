@@ -498,17 +498,37 @@ class DMCP_MCP_Server {
 	/**
 	 * Get the list of enabled tool names from settings.
 	 *
+	 * `enabled_tools` is a snapshot of what was checked the last time the
+	 * settings page was saved. A tool added in a later release won't be in
+	 * that old snapshot — without correcting for this, every new tool would
+	 * be silently invisible to any site that has ever saved this page, even
+	 * though the admin never chose to disable it.
+	 *
+	 * `known_tools` (saved alongside `enabled_tools` since 1.5.1) is the full
+	 * tool list that existed at save time, so we can tell "explicitly
+	 * unchecked" apart from "didn't exist yet": only a tool present in
+	 * `known_tools` but absent from `enabled_tools` counts as disabled. For
+	 * settings saved before 1.5.1 (no `known_tools` yet), we fall back to
+	 * `enabled_tools` itself as the known set, so nothing is considered
+	 * explicitly disabled and every tool defaults back on.
+	 *
 	 * @return string[]
 	 */
 	private function get_enabled_tools() {
-		$settings = get_option( 'dmcp_settings', array() );
+		$settings  = get_option( 'dmcp_settings', array() );
+		$all_tools = array_keys( $this->tools );
 
-		// Default: all tools enabled.
-		if ( empty( $settings['enabled_tools'] ) ) {
-			return array_keys( $this->tools );
+		if ( empty( $settings['enabled_tools'] ) || ! is_array( $settings['enabled_tools'] ) ) {
+			return $all_tools;
 		}
 
-		return (array) $settings['enabled_tools'];
+		$known_tools = isset( $settings['known_tools'] ) && is_array( $settings['known_tools'] )
+			? $settings['known_tools']
+			: $settings['enabled_tools'];
+
+		$explicitly_disabled = array_diff( $known_tools, $settings['enabled_tools'] );
+
+		return array_diff( $all_tools, $explicitly_disabled );
 	}
 
 	/**

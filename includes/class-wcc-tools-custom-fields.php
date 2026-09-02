@@ -38,7 +38,11 @@ class DMCP_Tools_CustomFields {
 			return false;
 		}
 
-		$available = dmcp_fs()->can_use_premium_code() && dmcp_fs()->is_plan( 'pro', true );
+		// No $exact flag: is_plan('pro') is satisfied by Pro or any higher
+		// tier (Agency), matching the "Pro plan or higher" intent above.
+		// is_plan('pro', true) would require the plan to be exactly Pro,
+		// silently excluding Agency customers.
+		$available = dmcp_fs()->can_use_premium_code() && dmcp_fs()->is_plan( 'pro' );
 
 		/**
 		 * Filter whether custom field tools should be registered.

@@ -92,13 +92,19 @@ class DMCP_Admin {
 	public function sanitize_settings( $input ) {
 		$output = array();
 
+		$all_tools = $this->get_all_tool_names();
+
 		if ( isset( $input['enabled_tools'] ) && is_array( $input['enabled_tools'] ) ) {
-			$all_tools = $this->get_all_tool_names();
 			$output['enabled_tools'] = array_intersect(
 				array_map( 'sanitize_key', $input['enabled_tools'] ),
 				$all_tools
 			);
 		}
+
+		// Snapshot of every tool that existed at save time, so a later
+		// release can tell "explicitly unchecked" apart from "didn't exist
+		// yet" — see DMCP_MCP_Server::get_enabled_tools().
+		$output['known_tools'] = $all_tools;
 
 		$allowed_formats = array( 'block', 'classic' );
 		if ( isset( $input['content_format'] ) && in_array( $input['content_format'], $allowed_formats, true ) ) {
@@ -117,10 +123,25 @@ class DMCP_Admin {
 	 * Render the tools toggle checkboxes.
 	 */
 	public function render_tools_field() {
-		$settings      = get_option( 'dmcp_settings', array() );
-		$all_defs      = $this->get_all_tool_definitions();
-		$all_names     = array_keys( $all_defs );
-		$enabled_tools = isset( $settings['enabled_tools'] ) ? $settings['enabled_tools'] : $all_names;
+		$settings  = get_option( 'dmcp_settings', array() );
+		$all_defs  = $this->get_all_tool_definitions();
+		$all_names = array_keys( $all_defs );
+
+		// A tool absent from a saved `enabled_tools` snapshot is either
+		// explicitly unchecked, or simply didn't exist when that snapshot
+		// was taken. `known_tools` disambiguates: only a tool that was
+		// already known back then and still isn't in `enabled_tools` counts
+		// as unchecked — anything newer than that snapshot renders checked,
+		// matching how DMCP_MCP_Server::get_enabled_tools() enforces it.
+		if ( isset( $settings['enabled_tools'] ) && is_array( $settings['enabled_tools'] ) ) {
+			$known_tools   = isset( $settings['known_tools'] ) && is_array( $settings['known_tools'] )
+				? $settings['known_tools']
+				: $settings['enabled_tools'];
+			$disabled_tools = array_diff( $known_tools, $settings['enabled_tools'] );
+			$enabled_tools  = array_diff( $all_names, $disabled_tools );
+		} else {
+			$enabled_tools = $all_names;
+		}
 
 		echo '<div class="wcc-tools-grid">';
 		foreach ( $all_defs as $tool_name => $def ) {
