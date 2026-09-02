@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.5.1
+Stable tag:        1.5.2
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -299,6 +299,10 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.5.2 =
+* Fixed: category and tag descriptions (regular categories/tags, and WooCommerce product categories/product tags) could not contain HTML — headings, lists, and links were silently stripped on save, even though the tools always accepted them. This was a WordPress core restriction (term descriptions are re-sanitized on save with a comment-level tag filter) that also affects editing these fields in wp-admin itself; it's now safely bypassed only for our own already-sanitized (wp_kses_post) writes, so create_category, create_tag, wc_create_product_category, wc_update_product_category, and wc_create_product_tag all now support full post-level HTML in descriptions
+* Updated: tool descriptions for these fields now explicitly note that HTML is allowed
+
 = 1.5.1 =
 * Fixed: any site that had ever saved the "Enabled Tools" settings page was silently missing every tool added in a later release — the saved list was a frozen snapshot, so new tools (e.g. set_yoast_seo_term for product categories, added in 1.4.0) were treated as disabled even though nobody unchecked them. Tools added after your last save are now enabled by default, exactly like a fresh install, while any tool you've actually unchecked stays off
 * Fixed: the custom fields tools (Pro plan, added in 1.5.0) used an exact plan match that only recognized the Pro plan by name — Agency plan sites, which include everything Pro has, were incorrectly denied access. Agency now correctly unlocks custom fields too
@@ -364,6 +368,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+Fixes category/tag descriptions (including WooCommerce product categories) silently stripping HTML like headings, lists, and links. No breaking changes.
 
 = 1.5.1 =
 Important fix: sites that had saved the Enabled Tools settings page were silently missing every tool added in a later release (including product category SEO). Also fixes Agency plan not getting custom field tools. Recommended for everyone. No breaking changes.

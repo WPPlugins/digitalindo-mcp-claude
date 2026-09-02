@@ -221,7 +221,7 @@ class DMCP_Tools_WooCommerce {
 					'properties' => array(
 						'name'        => array( 'type' => 'string', 'description' => 'Category name.' ),
 						'slug'        => array( 'type' => 'string', 'description' => 'Category slug (auto-generated if empty).' ),
-						'description' => array( 'type' => 'string', 'description' => 'Category description.' ),
+						'description' => array( 'type' => 'string', 'description' => 'Category description (HTML allowed, e.g. headings, lists, links).' ),
 						'parent'      => array( 'type' => 'integer', 'description' => 'Parent category ID (for subcategories).' ),
 						'image_url'   => array( 'type' => 'string', 'description' => 'URL of an image to sideload as the category thumbnail.' ),
 					),
@@ -237,7 +237,7 @@ class DMCP_Tools_WooCommerce {
 						'term_id'     => array( 'type' => 'integer', 'description' => 'Category term ID.' ),
 						'name'        => array( 'type' => 'string', 'description' => 'New category name.' ),
 						'slug'        => array( 'type' => 'string', 'description' => 'New slug.' ),
-						'description' => array( 'type' => 'string', 'description' => 'New description.' ),
+						'description' => array( 'type' => 'string', 'description' => 'New description (HTML allowed, e.g. headings, lists, links).' ),
 						'parent'      => array( 'type' => 'integer', 'description' => 'New parent category ID (0 for top-level).' ),
 						'image_url'   => array( 'type' => 'string', 'description' => 'URL of an image to sideload as the new category thumbnail.' ),
 					),
@@ -274,7 +274,7 @@ class DMCP_Tools_WooCommerce {
 					'properties' => array(
 						'name'        => array( 'type' => 'string', 'description' => 'Tag name.' ),
 						'slug'        => array( 'type' => 'string', 'description' => 'Tag slug (auto-generated if empty).' ),
-						'description' => array( 'type' => 'string', 'description' => 'Tag description.' ),
+						'description' => array( 'type' => 'string', 'description' => 'Tag description (HTML allowed, e.g. headings, lists, links).' ),
 					),
 					'required' => array( 'name' ),
 				),
@@ -826,7 +826,7 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? sanitize_textarea_field( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
 			'parent'      => isset( $args['parent'] ) ? absint( $args['parent'] ) : 0,
 		);
 
@@ -834,7 +834,18 @@ class DMCP_Tools_WooCommerce {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
+		/*
+		 * WordPress core always re-sanitizes term descriptions on save via
+		 * the pre_term_description filter, which defaults to wp_filter_kses()
+		 * — a much more restrictive, comment-level tag set that strips
+		 * headings, lists, and paragraphs even though we already sanitized
+		 * with wp_kses_post() above. Remove it for just this call so our own
+		 * post-level sanitization is what actually applies, then restore it
+		 * immediately so nothing else is affected.
+		 */
+		remove_filter( 'pre_term_description', 'wp_filter_kses' );
 		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'product_cat', $term_args );
+		add_filter( 'pre_term_description', 'wp_filter_kses' );
 
 		if ( is_wp_error( $result ) ) {
 			if ( 'term_exists' === $result->get_error_code() ) {
@@ -897,14 +908,17 @@ class DMCP_Tools_WooCommerce {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 		if ( isset( $args['description'] ) ) {
-			$term_args['description'] = sanitize_textarea_field( $args['description'] );
+			$term_args['description'] = wp_kses_post( $args['description'] );
 		}
 		if ( isset( $args['parent'] ) ) {
 			$term_args['parent'] = absint( $args['parent'] );
 		}
 
 		if ( ! empty( $term_args ) ) {
+			// See wc_create_product_category() for why this filter is temporarily removed.
+			remove_filter( 'pre_term_description', 'wp_filter_kses' );
 			$result = wp_update_term( $term_id, 'product_cat', $term_args );
+			add_filter( 'pre_term_description', 'wp_filter_kses' );
 			if ( is_wp_error( $result ) ) {
 				return DMCP_MCP_Server::tool_error( $result->get_error_message() );
 			}
@@ -1006,14 +1020,17 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? sanitize_textarea_field( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
 		);
 
 		if ( ! empty( $args['slug'] ) ) {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
+		// See wc_create_product_category() for why this filter is temporarily removed.
+		remove_filter( 'pre_term_description', 'wp_filter_kses' );
 		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'product_tag', $term_args );
+		add_filter( 'pre_term_description', 'wp_filter_kses' );
 
 		if ( is_wp_error( $result ) ) {
 			if ( 'term_exists' === $result->get_error_code() ) {

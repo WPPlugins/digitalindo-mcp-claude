@@ -48,7 +48,7 @@ class DMCP_Tools_Taxonomies {
 					'properties' => array(
 						'name'        => array( 'type' => 'string', 'description' => 'Category name.' ),
 						'slug'        => array( 'type' => 'string', 'description' => 'Category slug (auto-generated if empty).' ),
-						'description' => array( 'type' => 'string', 'description' => 'Category description.' ),
+						'description' => array( 'type' => 'string', 'description' => 'Category description (HTML allowed, e.g. headings, lists, links).' ),
 						'parent'      => array( 'type' => 'integer', 'description' => 'Parent category ID (for subcategories).' ),
 					),
 					'required' => array( 'name' ),
@@ -73,7 +73,7 @@ class DMCP_Tools_Taxonomies {
 					'properties' => array(
 						'name'        => array( 'type' => 'string', 'description' => 'Tag name.' ),
 						'slug'        => array( 'type' => 'string', 'description' => 'Tag slug (auto-generated if empty).' ),
-						'description' => array( 'type' => 'string', 'description' => 'Tag description.' ),
+						'description' => array( 'type' => 'string', 'description' => 'Tag description (HTML allowed, e.g. headings, lists, links).' ),
 					),
 					'required' => array( 'name' ),
 				),
@@ -133,7 +133,7 @@ class DMCP_Tools_Taxonomies {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? sanitize_textarea_field( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
 			'parent'      => isset( $args['parent'] ) ? absint( $args['parent'] ) : 0,
 		);
 
@@ -141,7 +141,18 @@ class DMCP_Tools_Taxonomies {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
+		/*
+		 * WordPress core always re-sanitizes term descriptions on save via
+		 * the pre_term_description filter, which defaults to wp_filter_kses()
+		 * — a much more restrictive, comment-level tag set that strips
+		 * headings, lists, and paragraphs even though we already sanitized
+		 * with wp_kses_post() above. Remove it for just this call so our own
+		 * post-level sanitization is what actually applies, then restore it
+		 * immediately so nothing else is affected.
+		 */
+		remove_filter( 'pre_term_description', 'wp_filter_kses' );
 		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'category', $term_args );
+		add_filter( 'pre_term_description', 'wp_filter_kses' );
 
 		if ( is_wp_error( $result ) ) {
 			// If term exists, return existing ID.
@@ -217,14 +228,17 @@ class DMCP_Tools_Taxonomies {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? sanitize_textarea_field( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
 		);
 
 		if ( ! empty( $args['slug'] ) ) {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
+		// See create_category() for why this filter is temporarily removed.
+		remove_filter( 'pre_term_description', 'wp_filter_kses' );
 		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'post_tag', $term_args );
+		add_filter( 'pre_term_description', 'wp_filter_kses' );
 
 		if ( is_wp_error( $result ) ) {
 			if ( 'term_exists' === $result->get_error_code() ) {
