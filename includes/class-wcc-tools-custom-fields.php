@@ -212,10 +212,10 @@ class DMCP_Tools_CustomFields {
 	 */
 	private function sanitize_value( $value ) {
 		if ( is_string( $value ) ) {
-			return sanitize_textarea_field( $value );
+			return DMCP_Content::sanitize_meta_string( $value );
 		}
 		if ( is_array( $value ) ) {
-			return map_deep( $value, 'sanitize_text_field' );
+			return map_deep( $value, array( 'DMCP_Content', 'sanitize_meta_string' ) );
 		}
 		return $value;
 	}

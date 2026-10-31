@@ -34,6 +34,16 @@ class DMCP_Tools_WooCommerce {
 	 *
 	 * @return bool
 	 */
+	/**
+	 * Whether WooCommerce is active and this site's plan includes the WooCommerce tools.
+	 * Used by the generic term tools to gate product taxonomies (categories, tags, brands).
+	 *
+	 * @return bool
+	 */
+	public function is_licensed() {
+		return $this->is_available();
+	}
+
 	private function is_available() {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return false;
@@ -85,6 +95,7 @@ class DMCP_Tools_WooCommerce {
 			'wc_create_product_variation' => array( $this, 'wc_create_product_variation' ),
 			'wc_list_product_variations'  => array( $this, 'wc_list_product_variations' ),
 			'wc_update_product_variation' => array( $this, 'wc_update_product_variation' ),
+			'wc_delete_product_variation' => array( $this, 'wc_delete_product_variation' ),
 			'wc_set_product_attributes'   => array( $this, 'wc_set_product_attributes' ),
 			'wc_bulk_update_products'     => array( $this, 'wc_bulk_update_products' ),
 			'wc_set_custom_field'         => array( $this, 'wc_set_custom_field' ),
@@ -106,6 +117,18 @@ class DMCP_Tools_WooCommerce {
 			'sale_price'    => array( 'type' => 'string', 'description' => 'Sale price (numeric string). Leave empty to remove sale price.' ),
 		);
 
+		$attribute_items = array(
+			'type'       => 'object',
+			'properties' => array(
+				'name'      => array( 'type' => 'string', 'description' => 'Attribute name, e.g. "Color". For a global attribute: its name/slug (e.g. "Warna").' ),
+				'options'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'The values, e.g. ["Red","Blue"]. For a global attribute these are term names/slugs (missing terms are created).' ),
+				'visible'   => array( 'type' => 'boolean', 'description' => 'Show on the product page ("Additional information" tab). Default: true.' ),
+				'variation' => array( 'type' => 'boolean', 'description' => 'Use for variations. Default: true on variable products, false otherwise — set false for info-only attributes like "Material".' ),
+				'global'    => array( 'type' => 'boolean', 'description' => 'Use the store-wide attribute with this name (must exist: see wc_list_attributes / wc_create_attribute).' ),
+				'taxonomy'  => array( 'type' => 'string', 'description' => 'Alternative to global: the attribute taxonomy slug, e.g. "pa_warna".' ),
+			),
+		);
+
 		$stock_props = array(
 			'manage_stock'   => array( 'type' => 'boolean', 'description' => 'Enable stock management for this product. Default: false.' ),
 			'stock_quantity' => array( 'type' => 'integer', 'description' => 'Stock quantity (only used when manage_stock is true).' ),
@@ -115,7 +138,7 @@ class DMCP_Tools_WooCommerce {
 		return array(
 			array(
 				'name'        => 'wc_create_product',
-				'description' => 'Create a new WooCommerce product (simple or variable). Returns the new product ID and URL.',
+				'description' => 'Create a new WooCommerce product (simple, variable, external/affiliate or grouped), with pricing, stock, tax, shipping class, sale schedule, downloads, upsells and more. Returns the new product ID and URL.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array_merge(
@@ -124,10 +147,11 @@ class DMCP_Tools_WooCommerce {
 							'description'       => array( 'type' => 'string', 'description' => 'Full product description (HTML allowed).' ),
 							'short_description' => array( 'type' => 'string', 'description' => 'Short description shown near the price/add-to-cart area.' ),
 							'sku'               => array( 'type' => 'string', 'description' => 'Stock Keeping Unit.' ),
-							'product_type'      => array( 'type' => 'string', 'enum' => array( 'simple', 'variable' ), 'description' => 'Product type. Default: simple.' ),
+							'product_type'      => array( 'type' => 'string', 'enum' => array( 'simple', 'variable', 'external', 'grouped' ), 'description' => 'Product type. Default: simple. external = affiliate/"buy on another site" product (use product_url); grouped = a bundle of other products (use grouped_products).' ),
 							'status'            => array( 'type' => 'string', 'enum' => array( 'draft', 'publish', 'pending', 'private' ), 'description' => 'Product status. Default: draft.' ),
 							'categories'        => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Array of product category IDs.' ),
 							'tags'              => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Array of product tag IDs.' ),
+							'brands'            => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Array of WooCommerce Brand term IDs (product_brand taxonomy; see list_terms). Empty array on update removes all brands.' ),
 							'featured_image'    => array( 'type' => 'string', 'description' => 'URL of an image to sideload and set as the featured/product image.' ),
 							'gallery_images'    => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Array of image URLs to sideload into the product gallery.' ),
 							'weight'            => array( 'type' => 'string', 'description' => 'Weight (numeric string, in the store\'s configured unit).' ),
@@ -136,16 +160,11 @@ class DMCP_Tools_WooCommerce {
 							'height'            => array( 'type' => 'string', 'description' => 'Height (numeric string).' ),
 							'attributes'        => array(
 								'type'        => 'array',
-								'description' => 'For variable products: attributes used to generate variations, e.g. [{"name":"Color","options":["Red","Blue"]}].',
-								'items'       => array(
-									'type'       => 'object',
-									'properties' => array(
-										'name'    => array( 'type' => 'string' ),
-										'options' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
-									),
-								),
+								'description' => 'Product attributes, e.g. [{"name":"Color","options":["Red","Blue"]}]. On variable products they are used for variations by default; on other products they are info-only unless variation=true.',
+								'items'       => $attribute_items,
 							),
 						),
+						DMCP_WC_Fields::product_props(),
 						$price_props,
 						$stock_props
 					),
@@ -165,15 +184,18 @@ class DMCP_Tools_WooCommerce {
 							'short_description' => array( 'type' => 'string', 'description' => 'New short description.' ),
 							'sku'               => array( 'type' => 'string', 'description' => 'New SKU.' ),
 							'status'            => array( 'type' => 'string', 'enum' => array( 'draft', 'publish', 'pending', 'private' ) ),
-							'categories'        => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product categories.' ),
-							'tags'              => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product tags.' ),
+							'categories'        => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product categories. Empty array removes all (product falls back to the default category).' ),
+							'tags'              => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product tags. Empty array removes all tags.' ),
+							'brands'            => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing WooCommerce Brands (product_brand term IDs; see list_terms). Empty array removes all brands.' ),
 							'featured_image'    => array( 'type' => 'string', 'description' => 'URL of an image to sideload and set as the featured/product image.' ),
+							'product_type'      => array( 'type' => 'string', 'enum' => array( 'simple', 'variable', 'external', 'grouped' ), 'description' => 'Change the product type. Existing variations are kept (but unused) when switching away from variable.' ),
 							'gallery_images'    => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Image URLs to sideload; REPLACES the existing product gallery.' ),
 							'weight'            => array( 'type' => 'string', 'description' => 'Weight (numeric string, in the store\'s configured unit). Empty string clears it.' ),
 							'length'            => array( 'type' => 'string', 'description' => 'Length (numeric string). Empty string clears it.' ),
 							'width'             => array( 'type' => 'string', 'description' => 'Width (numeric string). Empty string clears it.' ),
 							'height'            => array( 'type' => 'string', 'description' => 'Height (numeric string). Empty string clears it.' ),
 						),
+						DMCP_WC_Fields::product_props(),
 						$price_props,
 						$stock_props
 					),
@@ -312,7 +334,7 @@ class DMCP_Tools_WooCommerce {
 			),
 			array(
 				'name'        => 'wc_create_product_variation',
-				'description' => 'Create a variation for a variable product. The parent product\'s attributes must already include the given attribute names.',
+				'description' => 'Create a variation for a variable product. Every attribute name and value must already exist on the parent (see wc_set_product_attributes), and the same combination cannot be created twice. Supports price, sale schedule, stock, weight/dimensions, description, tax/shipping class, downloads and enabling/disabling.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array_merge(
@@ -325,6 +347,7 @@ class DMCP_Tools_WooCommerce {
 							'sku'        => array( 'type' => 'string', 'description' => 'Variation SKU.' ),
 							'image_url'  => array( 'type' => 'string', 'description' => 'URL of an image to sideload as the variation image.' ),
 						),
+						DMCP_WC_Fields::variation_props(),
 						$price_props,
 						$stock_props
 					),
@@ -352,6 +375,13 @@ class DMCP_Tools_WooCommerce {
 							'variation_id' => array( 'type' => 'integer', 'description' => 'Variation ID.' ),
 							'sku'          => array( 'type' => 'string', 'description' => 'New SKU.' ),
 						),
+						array(
+							'attributes' => array(
+								'type'        => 'object',
+								'description' => 'Change which attribute values this variation represents, e.g. {"Color":"Red","Size":"M"} (validated like wc_create_product_variation; the full selection is replaced).',
+							),
+						),
+						DMCP_WC_Fields::variation_props(),
 						$price_props,
 						$stock_props
 					),
@@ -359,22 +389,27 @@ class DMCP_Tools_WooCommerce {
 				),
 			),
 			array(
+				'name'        => 'wc_delete_product_variation',
+				'description' => 'Permanently delete one variation of a variable product (the parent product and its other variations are kept). To hide a variation without deleting it, use wc_update_product_variation with enabled=false.',
+				'inputSchema' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'variation_id' => array( 'type' => 'integer', 'description' => 'Variation ID (see wc_list_product_variations).' ),
+					),
+					'required' => array( 'variation_id' ),
+				),
+			),
+			array(
 				'name'        => 'wc_set_product_attributes',
-				'description' => 'Set (replace) the attributes on an existing product — e.g. for turning a simple product into a variable one, or fixing/adding attributes after creation. Pass the FULL desired attribute list; this replaces whatever attributes currently exist. After adding variation-enabled attributes, use wc_create_product_variation to add the actual variations.',
+				'description' => 'Set (replace) the attributes on an existing product. Pass the FULL desired list; an empty list removes all attributes. Each attribute can be info-only (variation=false) or used for variations, hidden or visible, and can be a store-wide global attribute (global=true). After adding variation attributes to a variable product, use wc_create_product_variation to add the actual variations.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
 						'product_id' => array( 'type' => 'integer', 'description' => 'Product ID.' ),
 						'attributes' => array(
 							'type'        => 'array',
-							'description' => 'e.g. [{"name":"Kapasitas","options":["1 Ton","2 Ton","3 Ton"]}].',
-							'items'       => array(
-								'type'       => 'object',
-								'properties' => array(
-									'name'    => array( 'type' => 'string' ),
-									'options' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
-								),
-							),
+							'description' => 'e.g. [{"name":"Kapasitas","options":["1 Ton","2 Ton"],"variation":true},{"name":"Material","options":["Besi"],"variation":false}]. [] removes all attributes.',
+							'items'       => $attribute_items,
 						),
 					),
 					'required' => array( 'product_id', 'attributes' ),
@@ -447,6 +482,44 @@ class DMCP_Tools_WooCommerce {
 	}
 
 	/**
+	 * Change a product's type and return the reloaded product object.
+	 *
+	 * @param WC_Product $product  Product.
+	 * @param string     $new_type simple|variable|external|grouped.
+	 * @return WC_Product|false
+	 */
+	private function change_product_type( $product, $new_type ) {
+		$product_id = $product->get_id();
+
+		// Instantiate the class that matches the NEW type, as WooCommerce's own
+		// product editor does. Saving through the old class would write the old
+		// type back and ignore type-specific fields (product URL, children...).
+		$classname = WC_Product_Factory::get_product_classname( $product_id, $new_type );
+
+		wp_set_object_terms( $product_id, $new_type, 'product_type' );
+		clean_post_cache( $product_id );
+		wc_delete_product_transients( $product_id );
+
+		return class_exists( $classname ) ? new $classname( $product_id ) : false;
+	}
+
+	/**
+	 * Assign WooCommerce Brands (product_brand taxonomy) when provided.
+	 * An explicit empty array removes all brands. Ignored when the store has
+	 * no Brands taxonomy.
+	 *
+	 * @param int   $product_id Product ID.
+	 * @param array $args       Tool arguments.
+	 */
+	private function apply_brands( $product_id, array $args ) {
+		if ( ! isset( $args['brands'] ) || ! is_array( $args['brands'] ) || ! taxonomy_exists( 'product_brand' ) ) {
+			return;
+		}
+
+		wp_set_object_terms( $product_id, array_map( 'absint', $args['brands'] ), 'product_brand' );
+	}
+
+	/**
 	 * After saving a variation, re-sync the parent variable product.
 	 *
 	 * WooCommerce does not do this automatically when a variation is saved
@@ -503,35 +576,6 @@ class DMCP_Tools_WooCommerce {
 		}
 	}
 
-	/**
-	 * Build WC_Product_Attribute objects from a simplified attributes array.
-	 *
-	 * @param array $attributes Array of { name, options[] }.
-	 * @return WC_Product_Attribute[]
-	 */
-	private function build_variation_attributes( array $attributes ) {
-		$position = 0;
-		$result   = array();
-
-		foreach ( $attributes as $attribute ) {
-			if ( empty( $attribute['name'] ) || empty( $attribute['options'] ) ) {
-				continue;
-			}
-
-			$attr = new WC_Product_Attribute();
-			$attr->set_id( 0 );
-			$attr->set_name( sanitize_text_field( $attribute['name'] ) );
-			$attr->set_options( array_map( 'sanitize_text_field', (array) $attribute['options'] ) );
-			$attr->set_position( $position++ );
-			$attr->set_visible( true );
-			$attr->set_variation( true );
-
-			$result[] = $attr;
-		}
-
-		return $result;
-	}
-
 	// -------------------------------------------------------------------------
 	// Products
 	// -------------------------------------------------------------------------
@@ -547,8 +591,25 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'name is required.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$is_variable = isset( $args['product_type'] ) && 'variable' === $args['product_type'];
-		$product     = $is_variable ? new WC_Product_Variable() : new WC_Product_Simple();
+		$type = isset( $args['product_type'] ) ? (string) $args['product_type'] : 'simple';
+		if ( ! in_array( $type, array( 'simple', 'variable', 'external', 'grouped' ), true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'product_type must be simple, variable, external or grouped.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$is_variable = 'variable' === $type;
+		switch ( $type ) {
+			case 'variable':
+				$product = new WC_Product_Variable();
+				break;
+			case 'external':
+				$product = new WC_Product_External();
+				break;
+			case 'grouped':
+				$product = new WC_Product_Grouped();
+				break;
+			default:
+				$product = new WC_Product_Simple();
+		}
 
 		$product->set_name( sanitize_text_field( $args['name'] ) );
 		$status = isset( $args['status'] ) ? DMCP_MCP_Server::valid_post_status( $args['status'] ) : 'draft';
@@ -558,10 +619,10 @@ class DMCP_Tools_WooCommerce {
 		$product->set_status( $status );
 
 		if ( isset( $args['description'] ) ) {
-			$product->set_description( wp_kses_post( $args['description'] ) );
+			$product->set_description( DMCP_Content::kses( $args['description'] ) );
 		}
 		if ( isset( $args['short_description'] ) ) {
-			$product->set_short_description( wp_kses_post( $args['short_description'] ) );
+			$product->set_short_description( DMCP_Content::kses( $args['short_description'] ) );
 		}
 		if ( ! empty( $args['sku'] ) ) {
 			$product->set_sku( sanitize_text_field( $args['sku'] ) );
@@ -585,11 +646,24 @@ class DMCP_Tools_WooCommerce {
 			$product->set_tag_ids( array_map( 'absint', $args['tags'] ) );
 		}
 
-		if ( $is_variable && ! empty( $args['attributes'] ) && is_array( $args['attributes'] ) ) {
-			$product->set_attributes( $this->build_variation_attributes( $args['attributes'] ) );
-		} elseif ( ! $is_variable ) {
+		if ( ! empty( $args['attributes'] ) && is_array( $args['attributes'] ) ) {
+			$attributes = DMCP_WC_Fields::build_attributes( $args['attributes'], $is_variable );
+			if ( is_wp_error( $attributes ) ) {
+				return DMCP_MCP_Server::tool_error( $attributes->get_error_message() );
+			}
+			$product->set_attributes( $attributes );
+		}
+
+		if ( in_array( $type, array( 'simple', 'external' ), true ) ) {
 			$this->apply_price_fields( $product, $args );
+		}
+		if ( 'simple' === $type ) {
 			$this->apply_stock_fields( $product, $args );
+		}
+
+		$extra = DMCP_WC_Fields::apply_product( $product, $args );
+		if ( is_wp_error( $extra ) ) {
+			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
 		}
 
 		$product_id = $product->save();
@@ -597,6 +671,8 @@ class DMCP_Tools_WooCommerce {
 		if ( ! $product_id ) {
 			return DMCP_MCP_Server::tool_error( __( 'Failed to create product.', 'digitalindo-mcp-claude' ) );
 		}
+
+		$this->apply_brands( $product_id, $args );
 
 		if ( ! empty( $args['featured_image'] ) ) {
 			$attachment_id = $this->sideload_image( $args['featured_image'] );
@@ -624,7 +700,7 @@ class DMCP_Tools_WooCommerce {
 				__( "Product created successfully.\nID: %1\$d\nURL: %2\$s\nType: %3\$s", 'digitalindo-mcp-claude' ),
 				$product_id,
 				get_permalink( $product_id ),
-				$is_variable ? 'variable' : 'simple'
+				$type
 			)
 		);
 	}
@@ -646,14 +722,37 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'Product not found.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$type_note = '';
+		if ( isset( $args['product_type'] ) ) {
+			$new_type = (string) $args['product_type'];
+			if ( ! in_array( $new_type, array( 'simple', 'variable', 'external', 'grouped' ), true ) ) {
+				return DMCP_MCP_Server::tool_error( __( 'product_type must be simple, variable, external or grouped.', 'digitalindo-mcp-claude' ) );
+			}
+			if ( $product->is_type( 'variation' ) ) {
+				return DMCP_MCP_Server::tool_error( __( 'A variation\'s type cannot be changed — use the variation tools.', 'digitalindo-mcp-claude' ) );
+			}
+			if ( $new_type !== $product->get_type() ) {
+				$old_type     = $product->get_type();
+				$had_children = 'variable' === $old_type ? count( $product->get_children() ) : 0;
+				$product      = $this->change_product_type( $product, $new_type );
+				if ( ! $product ) {
+					return DMCP_MCP_Server::tool_error( __( 'The product type could not be changed.', 'digitalindo-mcp-claude' ) );
+				}
+				$type_note = "\n" . sprintf( /* translators: 1: old type, 2: new type */ __( 'Product type changed from %1$s to %2$s.', 'digitalindo-mcp-claude' ), $old_type, $new_type );
+				if ( $had_children > 0 && 'variable' !== $new_type ) {
+					$type_note .= ' ' . __( 'Its variations were kept in the database but are no longer used.', 'digitalindo-mcp-claude' );
+				}
+			}
+		}
+
 		if ( isset( $args['name'] ) ) {
 			$product->set_name( sanitize_text_field( $args['name'] ) );
 		}
 		if ( isset( $args['description'] ) ) {
-			$product->set_description( wp_kses_post( $args['description'] ) );
+			$product->set_description( DMCP_Content::kses( $args['description'] ) );
 		}
 		if ( isset( $args['short_description'] ) ) {
-			$product->set_short_description( wp_kses_post( $args['short_description'] ) );
+			$product->set_short_description( DMCP_Content::kses( $args['short_description'] ) );
 		}
 		if ( isset( $args['sku'] ) ) {
 			$product->set_sku( sanitize_text_field( $args['sku'] ) );
@@ -665,10 +764,11 @@ class DMCP_Tools_WooCommerce {
 			}
 			$product->set_status( $status );
 		}
-		if ( ! empty( $args['categories'] ) && is_array( $args['categories'] ) ) {
+		// An explicit empty array clears them.
+		if ( isset( $args['categories'] ) && is_array( $args['categories'] ) ) {
 			$product->set_category_ids( array_map( 'absint', $args['categories'] ) );
 		}
-		if ( ! empty( $args['tags'] ) && is_array( $args['tags'] ) ) {
+		if ( isset( $args['tags'] ) && is_array( $args['tags'] ) ) {
 			$product->set_tag_ids( array_map( 'absint', $args['tags'] ) );
 		}
 		foreach ( array( 'weight', 'length', 'width', 'height' ) as $dimension ) {
@@ -690,12 +790,21 @@ class DMCP_Tools_WooCommerce {
 			}
 		}
 
-		if ( ! $product->is_type( 'variable' ) ) {
+		if ( $product->is_type( array( 'simple', 'external' ) ) ) {
 			$this->apply_price_fields( $product, $args );
+		}
+		if ( $product->is_type( 'simple' ) ) {
 			$this->apply_stock_fields( $product, $args );
 		}
 
+		$extra = DMCP_WC_Fields::apply_product( $product, $args );
+		if ( is_wp_error( $extra ) ) {
+			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
+		}
+
 		$product_id = $product->save();
+
+		$this->apply_brands( $product_id, $args );
 
 		if ( ! empty( $args['featured_image'] ) ) {
 			$attachment_id = $this->sideload_image( $args['featured_image'] );
@@ -710,7 +819,7 @@ class DMCP_Tools_WooCommerce {
 				__( "Product updated successfully.\nID: %1\$d\nURL: %2\$s", 'digitalindo-mcp-claude' ),
 				$product_id,
 				get_permalink( $product_id )
-			)
+			) . $type_note
 		);
 	}
 
@@ -733,9 +842,10 @@ class DMCP_Tools_WooCommerce {
 
 		$categories = wp_list_pluck( wc_get_product_terms( $product->get_id(), 'product_cat' ), 'name' );
 		$tags_list  = wp_list_pluck( wc_get_product_terms( $product->get_id(), 'product_tag' ), 'name' );
+		$brands     = taxonomy_exists( 'product_brand' ) ? wp_get_object_terms( $product->get_id(), 'product_brand', array( 'fields' => 'names' ) ) : array();
 
 		$info = sprintf(
-			"ID: %d\nName: %s\nType: %s\nStatus: %s\nSKU: %s\nURL: %s\nRegular price: %s\nSale price: %s\nManage stock: %s\nStock quantity: %s\nStock status: %s\nCategories: %s\nTags: %s\n\nShort description:\n%s\n\nDescription:\n%s",
+			"ID: %d\nName: %s\nType: %s\nStatus: %s\nSKU: %s\nURL: %s\nRegular price: %s\nSale price: %s\nManage stock: %s\nStock quantity: %s\nStock status: %s\nCategories: %s\nTags: %s\nBrands: %s%s\n\nShort description:\n%s\n\nDescription:\n%s",
 			$product->get_id(),
 			$product->get_name(),
 			$product->get_type(),
@@ -749,6 +859,8 @@ class DMCP_Tools_WooCommerce {
 			$product->get_stock_status(),
 			implode( ', ', $categories ),
 			implode( ', ', $tags_list ),
+			is_wp_error( $brands ) ? '' : implode( ', ', $brands ),
+			DMCP_WC_Fields::describe( $product ),
 			$product->get_short_description(),
 			$product->get_description()
 		);
@@ -881,7 +993,7 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? (string) $args['description'] : '',
 			'parent'      => isset( $args['parent'] ) ? absint( $args['parent'] ) : 0,
 		);
 
@@ -889,18 +1001,9 @@ class DMCP_Tools_WooCommerce {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
-		/*
-		 * WordPress core always re-sanitizes term descriptions on save via
-		 * the pre_term_description filter, which defaults to wp_filter_kses()
-		 * — a much more restrictive, comment-level tag set that strips
-		 * headings, lists, and paragraphs even though we already sanitized
-		 * with wp_kses_post() above. Remove it for just this call so our own
-		 * post-level sanitization is what actually applies, then restore it
-		 * immediately so nothing else is affected.
-		 */
-		remove_filter( 'pre_term_description', 'wp_filter_kses' );
-		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'product_cat', $term_args );
-		add_filter( 'pre_term_description', 'wp_filter_kses' );
+		// DMCP_Content sanitises the HTML and guarantees it is stored as sanitised
+		// (core and third-party filters on term descriptions are bypassed safely).
+		$result = DMCP_Content::insert_term( sanitize_text_field( $args['name'] ), 'product_cat', $term_args );
 
 		if ( is_wp_error( $result ) ) {
 			if ( 'term_exists' === $result->get_error_code() ) {
@@ -963,17 +1066,14 @@ class DMCP_Tools_WooCommerce {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 		if ( isset( $args['description'] ) ) {
-			$term_args['description'] = wp_kses_post( $args['description'] );
+			$term_args['description'] = (string) $args['description'];
 		}
 		if ( isset( $args['parent'] ) ) {
 			$term_args['parent'] = absint( $args['parent'] );
 		}
 
 		if ( ! empty( $term_args ) ) {
-			// See wc_create_product_category() for why this filter is temporarily removed.
-			remove_filter( 'pre_term_description', 'wp_filter_kses' );
-			$result = wp_update_term( $term_id, 'product_cat', $term_args );
-			add_filter( 'pre_term_description', 'wp_filter_kses' );
+			$result = DMCP_Content::update_term( $term_id, 'product_cat', $term_args );
 			if ( is_wp_error( $result ) ) {
 				return DMCP_MCP_Server::tool_error( $result->get_error_message() );
 			}
@@ -1075,17 +1175,14 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$term_args = array(
-			'description' => isset( $args['description'] ) ? wp_kses_post( $args['description'] ) : '',
+			'description' => isset( $args['description'] ) ? (string) $args['description'] : '',
 		);
 
 		if ( ! empty( $args['slug'] ) ) {
 			$term_args['slug'] = sanitize_title( $args['slug'] );
 		}
 
-		// See wc_create_product_category() for why this filter is temporarily removed.
-		remove_filter( 'pre_term_description', 'wp_filter_kses' );
-		$result = wp_insert_term( sanitize_text_field( $args['name'] ), 'product_tag', $term_args );
-		add_filter( 'pre_term_description', 'wp_filter_kses' );
+		$result = DMCP_Content::insert_term( sanitize_text_field( $args['name'] ), 'product_tag', $term_args );
 
 		if ( is_wp_error( $result ) ) {
 			if ( 'term_exists' === $result->get_error_code() ) {
@@ -1188,6 +1285,130 @@ class DMCP_Tools_WooCommerce {
 	// -------------------------------------------------------------------------
 
 	/**
+	 * Validate and normalise the attribute selection for a new variation.
+	 *
+	 * Every attribute must be defined on the parent and used for variations,
+	 * each value must be one of that attribute's options (matched
+	 * case-insensitively and stored with the canonical spelling), and the same
+	 * combination must not already exist. Attributes left out mean "Any".
+	 *
+	 * @param WC_Product_Variable $parent     Parent product.
+	 * @param array               $attributes Requested name => value map.
+	 * @param int                 $exclude_id Variation to ignore in the duplicate check (when editing it).
+	 * @return array|WP_Error Slug => canonical value map, or an error.
+	 */
+	private function resolve_variation_attributes( $parent, array $attributes, $exclude_id = 0 ) {
+		$defined = array();
+		foreach ( $parent->get_attributes() as $key => $attr ) {
+			if ( $attr->get_variation() ) {
+				$defined[ sanitize_title( $key ) ] = $attr;
+			}
+		}
+
+		if ( empty( $defined ) ) {
+			return new WP_Error( 'dmcp_no_variation_attributes', __( 'The parent product has no attributes used for variations. Set them first with wc_set_product_attributes.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$resolved = array();
+
+		foreach ( $attributes as $name => $value ) {
+			$slug = sanitize_title( $name );
+
+			if ( ! isset( $defined[ $slug ] ) ) {
+				foreach ( $defined as $key => $attr ) {
+					if ( sanitize_title( $attr->get_name() ) === $slug || sanitize_title( wc_attribute_label( $attr->get_name() ) ) === $slug ) {
+						$slug = $key;
+						break;
+					}
+				}
+			}
+
+			if ( ! isset( $defined[ $slug ] ) ) {
+				return new WP_Error(
+					'dmcp_unknown_attribute',
+					sprintf(
+						/* translators: 1: attribute name, 2: defined attribute names */
+						__( 'Attribute "%1$s" is not a variation attribute of this product. Available: %2$s.', 'digitalindo-mcp-claude' ),
+						sanitize_text_field( (string) $name ),
+						implode( ', ', array_keys( $defined ) )
+					)
+				);
+			}
+
+			$attr = $defined[ $slug ];
+
+			if ( $attr->is_taxonomy() ) {
+				$allowed = $attr->get_slugs();
+			} else {
+				$allowed = array_map( 'strval', $attr->get_options() );
+			}
+
+			$match = null;
+			foreach ( $allowed as $option ) {
+				if ( 0 === strcasecmp( (string) $option, trim( (string) $value ) ) || sanitize_title( $option ) === sanitize_title( (string) $value ) ) {
+					$match = $option;
+					break;
+				}
+			}
+
+			if ( null === $match ) {
+				return new WP_Error(
+					'dmcp_unknown_attribute_value',
+					sprintf(
+						/* translators: 1: value, 2: attribute name, 3: allowed values */
+						__( '"%1$s" is not an option of attribute "%2$s". Allowed: %3$s. Add the option first with wc_set_product_attributes.', 'digitalindo-mcp-claude' ),
+						sanitize_text_field( (string) $value ),
+						$slug,
+						implode( ', ', $allowed )
+					)
+				);
+			}
+
+			$resolved[ $slug ] = $match;
+		}
+
+		if ( empty( $resolved ) ) {
+			return new WP_Error( 'dmcp_empty_variation', __( 'Select at least one attribute value for the variation.', 'digitalindo-mcp-claude' ) );
+		}
+
+		// Reject an exact duplicate of an existing variation.
+		foreach ( $parent->get_children() as $child_id ) {
+			if ( (int) $child_id === (int) $exclude_id ) {
+				continue;
+			}
+
+			$child = wc_get_product( $child_id );
+			if ( ! $child ) {
+				continue;
+			}
+
+			$existing = array();
+			foreach ( $defined as $slug => $attr ) {
+				$existing[ $slug ] = strtolower( (string) $child->get_attribute( $slug ) );
+			}
+
+			$requested = array();
+			foreach ( $defined as $slug => $attr ) {
+				$requested[ $slug ] = isset( $resolved[ $slug ] ) ? strtolower( (string) $resolved[ $slug ] ) : '';
+			}
+
+			// get_attribute() on a variation returns the chosen value (or '' for "Any").
+			if ( $existing === $requested ) {
+				return new WP_Error(
+					'dmcp_duplicate_variation',
+					sprintf(
+						/* translators: %d: existing variation ID */
+						__( 'A variation with exactly this combination already exists (ID %d). Use wc_update_product_variation to change it.', 'digitalindo-mcp-claude' ),
+						$child_id
+					)
+				);
+			}
+		}
+
+		return $resolved;
+	}
+
+	/**
 	 * Create a variation for a variable product.
 	 *
 	 * @param array $args Tool arguments.
@@ -1204,15 +1425,17 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'Parent product not found or is not a variable product.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$resolved = $this->resolve_variation_attributes( $parent, (array) $args['attributes'] );
+		if ( is_wp_error( $resolved ) ) {
+			return DMCP_MCP_Server::tool_error( $resolved->get_error_message() );
+		}
+
 		$variation = new WC_Product_Variation();
 		$variation->set_parent_id( $parent->get_id() );
 
-		$attribute_map = array();
-		foreach ( (array) $args['attributes'] as $attr_name => $attr_value ) {
-			$taxonomy_key                  = 'attribute_' . sanitize_title( $attr_name );
-			$attribute_map[ $taxonomy_key ] = sanitize_text_field( $attr_value );
-		}
-		$variation->set_attributes( $attribute_map );
+		// Keys here are attribute slugs (e.g. "warna", "pa_color"); WC_Product_Variation
+		// adds the "attribute_" prefix itself.
+		$variation->set_attributes( $resolved );
 
 		if ( ! empty( $args['sku'] ) ) {
 			$variation->set_sku( sanitize_text_field( $args['sku'] ) );
@@ -1220,6 +1443,11 @@ class DMCP_Tools_WooCommerce {
 
 		$this->apply_price_fields( $variation, $args );
 		$this->apply_stock_fields( $variation, $args );
+
+		$extra = DMCP_WC_Fields::apply_variation( $variation, $args );
+		if ( is_wp_error( $extra ) ) {
+			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
+		}
 
 		$variation_id = $variation->save();
 
@@ -1243,6 +1471,42 @@ class DMCP_Tools_WooCommerce {
 				__( 'Variation created. ID: %1$d (parent product: %2$d)', 'digitalindo-mcp-claude' ),
 				$variation_id,
 				$parent->get_id()
+			)
+		);
+	}
+
+	/**
+	 * Permanently delete one variation.
+	 *
+	 * @param array $args Tool arguments.
+	 * @return array MCP content result.
+	 */
+	public function wc_delete_product_variation( $args ) {
+		$variation = ! empty( $args['variation_id'] ) ? wc_get_product( absint( $args['variation_id'] ) ) : false;
+
+		if ( ! $variation || ! $variation->is_type( 'variation' ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Variation not found. (To delete a whole product use wc_delete_product.)', 'digitalindo-mcp-claude' ) );
+		}
+
+		$parent_id = $variation->get_parent_id();
+		$label     = implode( ', ', array_filter( (array) $variation->get_attributes() ) );
+
+		if ( ! $variation->delete( true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'The variation could not be deleted.', 'digitalindo-mcp-claude' ) );
+		}
+
+		if ( $parent_id ) {
+			WC_Product_Variable::sync( $parent_id );
+			wc_delete_product_transients( $parent_id );
+		}
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: variation ID, 2: attribute combination, 3: parent ID */
+				__( 'Variation %1$d (%2$s) deleted from product %3$d.', 'digitalindo-mcp-claude' ),
+				$args['variation_id'],
+				'' !== $label ? $label : 'any',
+				$parent_id
 			)
 		);
 	}
@@ -1281,12 +1545,17 @@ class DMCP_Tools_WooCommerce {
 				$attr_summary[] = str_replace( 'attribute_', '', $attr_key ) . '=' . $attr_val;
 			}
 			$lines[] = sprintf(
-				'[%d] %s — price: %s — stock: %s (%s)',
+				'[%d] %s — %s — sku: %s — price: %s%s — stock: %s (%s)%s%s',
 				$variation_id,
 				implode( ', ', $attr_summary ),
+				'publish' === $variation->get_status() ? 'enabled' : 'DISABLED',
+				$variation->get_sku() ? $variation->get_sku() : '—',
 				$variation->get_price() ? $variation->get_price() : '—',
+				$variation->get_sale_price() ? ' (regular ' . $variation->get_regular_price() . ', sale ' . $variation->get_sale_price() . ')' : '',
 				$variation->get_stock_status(),
-				$variation->get_manage_stock() ? $variation->get_stock_quantity() . ' units' : 'not managed'
+				$variation->get_manage_stock() ? $variation->get_stock_quantity() . ' units' : 'not managed',
+				( $variation->get_weight() || $variation->get_length() ) ? ' — ' . ( $variation->get_weight() ? 'weight ' . $variation->get_weight() : '' ) . ( $variation->get_length() ? ' dims ' . $variation->get_length() . '×' . $variation->get_width() . '×' . $variation->get_height() : '' ) : '',
+				$variation->get_description() ? ' — "' . mb_strimwidth( wp_strip_all_tags( $variation->get_description() ), 0, 50, '…' ) . '"' : ''
 			);
 		}
 
@@ -1314,8 +1583,26 @@ class DMCP_Tools_WooCommerce {
 			$variation->set_sku( sanitize_text_field( $args['sku'] ) );
 		}
 
+		if ( isset( $args['attributes'] ) && is_array( $args['attributes'] ) ) {
+			$parent = wc_get_product( $variation->get_parent_id() );
+			if ( ! $parent ) {
+				return DMCP_MCP_Server::tool_error( __( 'The parent product of this variation was not found.', 'digitalindo-mcp-claude' ) );
+			}
+
+			$resolved = $this->resolve_variation_attributes( $parent, $args['attributes'], $variation->get_id() );
+			if ( is_wp_error( $resolved ) ) {
+				return DMCP_MCP_Server::tool_error( $resolved->get_error_message() );
+			}
+			$variation->set_attributes( $resolved );
+		}
+
 		$this->apply_price_fields( $variation, $args );
 		$this->apply_stock_fields( $variation, $args );
+
+		$extra = DMCP_WC_Fields::apply_variation( $variation, $args );
+		if ( is_wp_error( $extra ) ) {
+			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
+		}
 
 		$variation->save();
 		$this->sync_parent_product( $variation );
@@ -1334,14 +1621,14 @@ class DMCP_Tools_WooCommerce {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Set (replace) the attributes on an existing product.
+	 * Set (replace) a product's attributes.
 	 *
 	 * @param array $args Tool arguments.
 	 * @return array MCP content result.
 	 */
 	public function wc_set_product_attributes( $args ) {
-		if ( empty( $args['product_id'] ) || empty( $args['attributes'] ) ) {
-			return DMCP_MCP_Server::tool_error( __( 'product_id and attributes are required.', 'digitalindo-mcp-claude' ) );
+		if ( empty( $args['product_id'] ) || ! isset( $args['attributes'] ) || ! is_array( $args['attributes'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'product_id and attributes are required (use an empty list to remove all attributes).', 'digitalindo-mcp-claude' ) );
 		}
 
 		$product = wc_get_product( absint( $args['product_id'] ) );
@@ -1350,29 +1637,45 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'Product not found.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$attributes = $this->build_variation_attributes( $args['attributes'] );
+		if ( empty( $args['attributes'] ) ) {
+			$product->set_attributes( array() );
+			$product->save();
 
-		if ( empty( $attributes ) ) {
-			return DMCP_MCP_Server::tool_error( __( 'No valid attributes provided (each needs a name and at least one option).', 'digitalindo-mcp-claude' ) );
+			return DMCP_MCP_Server::tool_success(
+				sprintf(
+					/* translators: %d: product ID */
+					__( 'All attributes removed from product %d.', 'digitalindo-mcp-claude' ),
+					$product->get_id()
+				) . ( $product->is_type( 'variable' ) && $product->get_children() ? "\n" . __( 'Warning: this variable product still has variations that depended on those attributes.', 'digitalindo-mcp-claude' ) : '' )
+			);
+		}
+
+		$attributes = DMCP_WC_Fields::build_attributes( $args['attributes'], $product->is_type( 'variable' ) );
+
+		if ( is_wp_error( $attributes ) ) {
+			return DMCP_MCP_Server::tool_error( $attributes->get_error_message() );
 		}
 
 		$product->set_attributes( $attributes );
 		$product->save();
 
-		$names = array_map(
-			function ( $attr ) {
-				return $attr->get_name();
-			},
-			$attributes
-		);
+		$summary = array();
+		foreach ( $attributes as $attr ) {
+			$summary[] = sprintf(
+				'%s (%s%s)',
+				$attr->is_taxonomy() ? $attr->get_name() . ' — global' : $attr->get_name(),
+				$attr->get_visible() ? 'visible' : 'hidden',
+				$attr->get_variation() ? ', for variations' : ', info only'
+			);
+		}
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
-				/* translators: 1: product ID, 2: attribute names */
-				__( "Attributes set on product %1\$d: %2\$s\n\nIf this is a variable product, use wc_create_product_variation to add variations for these attributes.", 'digitalindo-mcp-claude' ),
+				/* translators: 1: product ID, 2: attribute list */
+				__( "Attributes set on product %1\$d: %2\$s", 'digitalindo-mcp-claude' ),
 				$product->get_id(),
-				implode( ', ', $names )
-			)
+				implode( '; ', $summary )
+			) . ( $product->is_type( 'variable' ) ? "\n\n" . __( 'Use wc_create_product_variation to add variations for these attributes.', 'digitalindo-mcp-claude' ) : '' )
 		);
 	}
 
@@ -1550,9 +1853,9 @@ class DMCP_Tools_WooCommerce {
 		$value = $args['value'];
 
 		if ( is_string( $value ) ) {
-			$value = sanitize_textarea_field( $value );
+			$value = DMCP_Content::sanitize_meta_string( $value );
 		} elseif ( is_array( $value ) ) {
-			$value = map_deep( $value, 'sanitize_text_field' );
+			$value = map_deep( $value, array( 'DMCP_Content', 'sanitize_meta_string' ) );
 		}
 
 		update_post_meta( $post_id, $key, $value );

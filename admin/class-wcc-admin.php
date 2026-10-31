@@ -296,9 +296,12 @@ class DMCP_Admin {
 			new DMCP_Tools_Posts(),
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
+			new DMCP_Tools_Terms(),
+			new DMCP_Tools_ContentEdit(),
 			new DMCP_Tools_Media(),
 			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
+			new DMCP_Tools_WooAttributes(),
 			new DMCP_Tools_CustomFields(),
 			new DMCP_Tools_Elementor(),
 		);

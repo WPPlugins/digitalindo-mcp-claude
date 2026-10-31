@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.5.3
+Stable tag:        1.6.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,7 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 * **Works with Elementor Pro and third-party add-ons** (Essential Addons, Happy Addons, and more) — every widget's valid fields are read live from your site, never a fixed hardcoded list, so it stays accurate as your add-ons update
 * **Follows your site's own design**, not a generic template — Claude can analyze your existing pages first (colors, spacing, commonly-used widgets) and bind new content to your Global Colors/Fonts, so AI-built pages match your brand
 * **Structurally safe by design** — every widget setting is checked against Elementor's own live control schema before it's written, and full-page builds are all-or-nothing (an unknown widget type blocks the save, nothing gets partially written)
+* **Elementor 4 ready** — builds and edits the new atomic elements (Heading, Paragraph, Button, Image, Flexbox, Div block, Grid and more) from plain values and plain CSS, including hover states and tablet/mobile breakpoints; Elementor's own engine converts and validates everything, so what Claude saves is exactly what the editor would write
 
 *This AI Elementor page builder is available on the Agency plan — see "Premium Plans" below.*
 
@@ -61,11 +62,17 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 * Create and assign categories
 * Create and assign tags
 * Manage custom taxonomies
+* Read, create, update and delete terms of any taxonomy — categories, tags, product categories, brands and custom taxonomies — including HTML descriptions, parents and images
 * Set featured images from URL or media library
+
+**Precise Content Editing**
+* Read a post's block outline (numbered blocks, headings) before editing
+* Replace text, add an internal link, insert content after a heading, replace or delete a single block — without resending the whole post
+* Works on posts, pages and products; untouched content (including schema/JSON-LD blocks) is preserved byte-for-byte
 
 **Media Management**
 * Upload images to the media library
-* List media files
+* List media files, read a file's details (and where it is used), update its title/alt/caption, or delete it (in-use files are protected)
 * Set featured images on posts
 * Search and import free stock photos from Pixabay and Unsplash (bring your own free API key)
 * 💎 Automatic WebP conversion on upload/import (Pro plan)
@@ -75,11 +82,12 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 * Auto-suggest SEO-friendly slugs based on title
 
 **💎 WooCommerce Product Automation (Agency plan)**
-* Create, update, and delete WooCommerce products — simple or variable — with Claude
-* Set product price, sale price, SKU, weight, and dimensions
+* Create, update, and delete WooCommerce products — simple, variable, external/affiliate or grouped — with Claude, and change a product's type later
+* Set product price, sale price (with schedule), SKU, weight, dimensions, tax class, shipping class, backorders, upsells and cross-sells
 * Full stock management: update stock quantity and stock status per product or variation
 * Create, update, and delete WooCommerce product categories and product tags
-* Manage product variations and attributes (e.g. Color, Size) for variable products — including adding/fixing attributes on products that already exist, not just at creation
+* Manage product variations and attributes (e.g. Color, Size) for variable products — including per-variation weight/dimensions/enable-disable, adding/fixing attributes on products that already exist, and deleting a variation
+* Manage store-wide (global) product attributes and info-only attributes, and assign products to brands
 * Bulk-update many products at once by filter (category, status, stock status) — with a safe dry-run preview before anything is changed
 * Set custom fields / meta (ACF-compatible) on any product or post
 * Works alongside the existing Yoast SEO and Rank Math tools (including their term/category-level and site-wide template variants) for full WooCommerce SEO coverage
@@ -87,6 +95,7 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 
 **💎 AI Elementor Page Builder (Agency plan)** — see the full pitch above
 * Tools: read page structure, inspect/edit any widget, insert widgets and sections, build a full page in one call, extract style patterns from existing pages
+* Elementor 4 atomic elements: build and edit e-heading, e-paragraph, e-button, e-image and the e-flexbox / e-div-block / e-grid containers with plain values and CSS (`&:hover{}` and `@media(--tablet){}` supported); existing composite elements such as tabs and accordions can be edited
 * Live widget introspection covers Elementor core, Pro, and any installed third-party add-on
 * Full Global Color and Global Font CRUD — create new brand colors/typography, update or delete existing ones, not just read/bind — with automatic CSS cache clearing on every change
 * *Requires Elementor installed and an active Agency plan license — see "Premium Plans" below*
@@ -139,6 +148,7 @@ After connecting, you can tell Claude:
 * *"Look at how my other service pages are styled, then build a new 'Jasa Desain Grafis' page with a hero section, three service highlights, and a call to action."* (Agency plan)
 * *"Change the heading on page ID 55 to say 'Welcome to Our Studio' and use our brand's primary color."* (Agency plan)
 * *"Add a custom field 'ingredients' to product ID 87, and the same field to every product in the 'Snacks' category."* (Pro plan)
+* *"Build a landing page with Elementor 4 flexbox containers: a dark hero with a big heading, a short paragraph and an orange button, stacked on mobile."* (Agency plan)
 * *"Update our Elementor brand colors: change the primary color to #1A73E8 and add a new accent color called 'Sale Red'."* (Agency plan)
 
 ---
@@ -299,6 +309,21 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.6.0 =
+* Added: Elementor 4 "atomic" element support (Agency plan) — elementor_build_page, elementor_insert_widget, elementor_insert_container and elementor_update_widget_settings now accept e-heading, e-paragraph, e-button, e-image, e-svg, e-divider, e-youtube and the e-flexbox / e-div-block / e-grid containers using plain values (e.g. {"title":"Hello","tag":"h2","link":{"url":"…","new_tab":true}}) and a `css` option for styling, including `&:hover{}` states and `@media(--tablet){}` / `@media(--mobile){}` breakpoints. Elementor's own resolver, validator and CSS converter produce the saved data; invalid input is rejected and saves nothing. elementor_get_widget_schema, elementor_list_widget_types and elementor_get_element_details understand atomic elements, and existing composite elements (tabs, accordion, form) can be edited. When the Atomic Widgets experiment is off you get a clear message instead of corrupted data
+* Added: 7 term tools — list_taxonomies, list_terms, get_term, create_term, update_term, delete_term, assign_terms — for categories, tags, WooCommerce product categories/tags/brands and any custom taxonomy
+* Added: 3 media tools — get_media (details and where a file is used), update_media (title, alt, caption, description), delete_media (refuses files still in use unless ignore_in_use)
+* Added: 6 precise content-editing tools — get_post_outline, replace_in_post, add_link_in_post, insert_in_post, replace_block, delete_block — for posts, pages and products
+* Added: WooCommerce — external/affiliate and grouped products, changing a product's type, sale schedules, tax status/class, shipping class, backorders, low-stock threshold, sold individually, virtual/downloadable products, upsells/cross-sells, catalog visibility, featured flag, purchase note, menu order and review toggle; per-variation weight, dimensions, description, enable/disable, backorders and tax/shipping class; wc_delete_product_variation; brands on products
+* Added: 4 global attribute tools — wc_list_attributes, wc_create_attribute, wc_update_attribute, wc_delete_attribute — plus store-wide (pa_*) and info-only attributes in wc_set_product_attributes, and `attributes: []` to clear them
+* Changed: wc_set_product_attributes no longer marks attributes as "used for variations" on simple products (only variable products); say variation=true explicitly if you want it
+* Fixed: set_yoast_seo_term with only some fields no longer erases the term's other Yoast fields (title, focus keyword, canonical)
+* Fixed: update_post no longer strips JSON-LD / schema scripts, styles, SVG and forms from content it did not change; a new Custom HTML block that would be altered is rejected with a clear message, and allow_unsafe_html=true (for users allowed unfiltered HTML) opts in
+* Fixed: category / tag / product category / brand descriptions keep their HTML even when another plugin or the host filters term descriptions
+* Fixed: plain HTML sent next to existing blocks is now converted to blocks instead of ending up as a Classic block; custom field values keep safe HTML (ACF WYSIWYG fields); product descriptions allow trusted YouTube/Vimeo/Google Maps embeds like posts do
+* Fixed: wc_create_product_variation rejects attribute values the product does not have and duplicate combinations; set_yoast_seo / set_rankmath_seo report an error when that SEO plugin is not active; update_post can clear categories and tags with an empty list
+* Tested with WordPress 7.1.4, Elementor 4.3 (and Pro), WooCommerce 11.2, Yoast SEO 28.8
+
 = 1.5.3 =
 * Security: requests authenticated as a regular WordPress user (Application Password / login session) are now limited to what that user's own capabilities allow. Previously any user able to edit posts (e.g. a Contributor) could use the connector to change other people's posts and site-wide settings. The API key connection is unchanged and still has full administrator access
 * Security: the Unsplash access key is now only ever sent to api.unsplash.com — a different "download location" URL is ignored instead of receiving the key
@@ -385,6 +410,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Adds Elementor 4 atomic element support, 21 new tools (terms, media, precise content editing, global product attributes, variation delete) and many WooCommerce product fields, plus fixes for HTML loss in schema blocks and category descriptions and for Yoast term fields being erased. One behaviour change: attributes on simple products are no longer flagged "used for variations" by default. Recommended for everyone.
 
 = 1.5.3 =
 Security and reliability update. Limits Application-Password/login-session access to the user's own permissions, protects the Unsplash key, throttles bad API-key attempts, and fixes content loss and stale variable-product prices. Recommended for everyone. No breaking changes for API-key connections.

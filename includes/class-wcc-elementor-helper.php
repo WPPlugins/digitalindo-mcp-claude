@@ -174,6 +174,12 @@ class DMCP_Elementor_Helper {
 	private static function preview_text( array $el ) {
 		$settings = $el['settings'] ?? array();
 
+		// Atomic (V4) elements store typed props like {"$$type":"escaped-html","value":"…"}.
+		$atomic_preview = DMCP_Atomic::preview_text( $el );
+		if ( '' !== $atomic_preview ) {
+			return $atomic_preview;
+		}
+
 		foreach ( array( 'title', 'text', 'editor', 'html', 'caption' ) as $key ) {
 			if ( ! empty( $settings[ $key ] ) && is_string( $settings[ $key ] ) ) {
 				return wp_trim_words( wp_strip_all_tags( $settings[ $key ] ), 8 );

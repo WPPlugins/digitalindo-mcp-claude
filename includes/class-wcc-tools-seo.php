@@ -92,7 +92,7 @@ class DMCP_Tools_SEO {
 			),
 			array(
 				'name'        => 'set_yoast_seo_term',
-				'description' => 'Set Yoast SEO fields on a taxonomy term (e.g. a WooCommerce product category, or a regular category/tag) — separate storage from post SEO. Requires Yoast SEO plugin.',
+				'description' => 'Set Yoast SEO fields on a taxonomy term (e.g. a WooCommerce product category, or a regular category/tag) — separate storage from post SEO. Only the fields you pass are changed; the term\'s other saved SEO fields are kept (pass an empty string to clear one). Requires Yoast SEO plugin.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -186,6 +186,10 @@ class DMCP_Tools_SEO {
 			);
 		}
 
+		if ( ! defined( 'WPSEO_VERSION' ) && ! class_exists( 'WPSEO_Options' ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Yoast SEO is not active, so nothing was saved. Use set_rankmath_seo if the site runs Rank Math.', 'digitalindo-mcp-claude' ) );
+		}
+
 		$field_map = array(
 			'title'               => '_yoast_wpseo_title',
 			'description'         => '_yoast_wpseo_metadesc',
@@ -248,6 +252,10 @@ class DMCP_Tools_SEO {
 			return DMCP_MCP_Server::tool_error(
 				sprintf( /* translators: %d: post ID */ __( 'Post %d not found.', 'digitalindo-mcp-claude' ), $post_id )
 			);
+		}
+
+		if ( ! defined( 'RANK_MATH_VERSION' ) && ! class_exists( 'RankMath' ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Rank Math SEO is not active, so nothing was saved. Use set_yoast_seo if the site runs Yoast.', 'digitalindo-mcp-claude' ) );
 		}
 
 		$field_map = array(
@@ -350,6 +358,20 @@ class DMCP_Tools_SEO {
 
 		if ( empty( $meta_values ) ) {
 			return DMCP_MCP_Server::tool_error( __( 'No Yoast SEO fields provided to update.', 'digitalindo-mcp-claude' ) );
+		}
+
+		/*
+		 * WPSEO_Taxonomy_Meta::set_values() is NOT a partial-update API: it
+		 * rebuilds the stored record from only what it is given, keeping old
+		 * values for just a few fields (noindex, breadcrumb title...). Passing
+		 * only e.g. `description` would therefore silently erase the term's
+		 * existing title, focus keyword and canonical. Merge the new values
+		 * over the full existing record first so unspecified fields survive.
+		 * (An explicitly empty string still clears that one field.)
+		 */
+		$existing = WPSEO_Taxonomy_Meta::get_term_meta( $term_id, $taxonomy );
+		if ( is_array( $existing ) ) {
+			$meta_values = array_merge( $existing, $meta_values );
 		}
 
 		WPSEO_Taxonomy_Meta::set_values( $term_id, $taxonomy, $meta_values );

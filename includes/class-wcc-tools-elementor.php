@@ -99,7 +99,8 @@ class DMCP_Tools_Elementor {
 			return array();
 		}
 
-		$structure_node_description = 'A recursive node: { "type": "section|container|column|widget", "widget_type": "heading" (only when type=widget), "settings": {...}, "globals": {"setting_key":"globals/colors?id=xxx"} (optional), "children": [ ...same shape... ] }.';
+		$structure_node_description = 'A recursive node: { "type": "section|container|column|widget", "widget_type": "heading" (only when type=widget), "settings": {...}, "globals": {"setting_key":"globals/colors?id=xxx"} (optional), "children": [ ...same shape... ] }. Elementor 4 atomic elements use plain values and CSS instead: { "type": "e-flexbox|e-div-block|e-grid" } for containers or { "type": "widget", "widget_type": "e-heading|e-paragraph|e-button|e-image|..." }, with "settings": {"title":"Hello","tag":"h2","link":{"url":"https://…","new_tab":true}}, "css": "color:#111; padding:16px 32px; &:hover{color:#06f} @media(--tablet){font-size:20px}", and optional "title" (navigator label). Atomic widgets must sit inside an atomic container.';
+		$css_description            = 'Atomic (Elementor 4) elements only: plain CSS declarations for the element\'s local style, e.g. "display:flex; flex-direction:column; gap:16px; padding:24px". Use "&:hover{…}" for states and "@media(--tablet){…}" / "@media(--mobile){…}" for breakpoints.';
 
 		return array(
 			array(
@@ -135,7 +136,7 @@ class DMCP_Tools_Elementor {
 			),
 			array(
 				'name'        => 'elementor_get_widget_schema',
-				'description' => 'Get the live list of valid settings controls for a specific widget type — field names, types, defaults, and option choices. Introspected directly from Elementor\'s own control registry, so it is always accurate for whatever widget/add-on is installed. By default, excludes the ~150 shared "Advanced" tab controls (animation, transform, background, responsive visibility) present on every widget, keeping the result focused on the widget\'s own content/style fields — pass include_advanced=true to get those too. Call this before setting values on a widget you haven\'t used yet.',
+				'description' => 'Get the live list of valid settings controls for a specific widget type — field names, types, defaults, and option choices. Introspected directly from Elementor\'s own control registry, so it is always accurate for whatever widget/add-on is installed. Also works for Elementor 4 atomic widgets/containers (e-heading, e-button, e-flexbox, …), where it lists the plain-value props you can pass and how to style them with css. By default, excludes the ~150 shared "Advanced" tab controls (animation, transform, background, responsive visibility) present on every widget, keeping the result focused on the widget\'s own content/style fields — pass include_advanced=true to get those too. Call this before setting values on a widget you haven\'t used yet.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -216,14 +217,16 @@ class DMCP_Tools_Elementor {
 			),
 			array(
 				'name'        => 'elementor_update_widget_settings',
-				'description' => 'Update an existing element\'s settings (partial merge, not a full replace). Settings are checked against the widget\'s live schema; unrecognized keys are applied anyway but flagged as a warning. Automatically clears Elementor\'s CSS cache so changes are visible immediately.',
+				'description' => 'Update an existing element\'s settings (partial merge, not a full replace). Settings are checked against the widget\'s live schema; unrecognized keys are applied anyway but flagged as a warning. For Elementor 4 atomic elements (e-heading, e-flexbox, …) pass plain values in "settings" and styling in "css" — they are converted and validated by Elementor, and invalid input saves nothing. Automatically clears Elementor\'s CSS cache so changes are visible immediately.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
 						'post_id'    => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'element_id' => array( 'type' => 'string', 'description' => 'Element ID (from elementor_get_page_structure).' ),
-						'settings'   => array( 'type' => 'object', 'description' => 'Settings to merge in, e.g. {"title": "New heading text"}.' ),
-						'globals'    => array( 'type' => 'object', 'description' => 'Optional: bind specific settings to Global Colors/Fonts, e.g. {"title_color": "globals/colors?id=<id from elementor_list_global_styles>"}.' ),
+						'settings'   => array( 'type' => 'object', 'description' => 'Settings to merge in, e.g. {"title": "New heading text"}. Atomic elements: plain values; use null to clear a setting.' ),
+						'globals'    => array( 'type' => 'object', 'description' => 'Optional: bind specific settings to Global Colors/Fonts, e.g. {"title_color": "globals/colors?id=<id from elementor_list_global_styles>"}. Not used by atomic elements.' ),
+						'css'        => array( 'type' => 'string', 'description' => $css_description ),
+						'css_mode'   => array( 'type' => 'string', 'enum' => array( 'patch', 'replace' ), 'description' => 'Atomic elements: "patch" (default) merges the css into the existing local style; "replace" discards the existing local style first.' ),
 					),
 					'required' => array( 'post_id', 'element_id' ),
 				),
@@ -236,9 +239,11 @@ class DMCP_Tools_Elementor {
 					'properties' => array(
 						'post_id'     => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'parent_id'   => array( 'type' => 'string', 'description' => 'ID of the container/column/section to insert into. Omit to insert at the page\'s top level (container-mode sites only).' ),
-						'widget_type' => array( 'type' => 'string', 'description' => 'Widget type slug (see elementor_list_widget_types).' ),
-						'settings'    => array( 'type' => 'object', 'description' => 'Widget settings (see elementor_get_widget_schema for valid fields).' ),
-						'globals'     => array( 'type' => 'object', 'description' => 'Optional: bind settings to Global Colors/Fonts.' ),
+						'widget_type' => array( 'type' => 'string', 'description' => 'Widget type slug (see elementor_list_widget_types). Elementor 4 atomic widgets such as e-heading, e-paragraph, e-button, e-image are supported and must be inserted into an atomic container.' ),
+						'settings'    => array( 'type' => 'object', 'description' => 'Widget settings (see elementor_get_widget_schema for valid fields). Atomic widgets take plain values, e.g. {"title":"Hello","tag":"h2"}.' ),
+						'globals'     => array( 'type' => 'object', 'description' => 'Optional: bind settings to Global Colors/Fonts. Not used by atomic widgets.' ),
+						'css'         => array( 'type' => 'string', 'description' => $css_description ),
+						'title'       => array( 'type' => 'string', 'description' => 'Atomic widgets: optional navigator label.' ),
 						'index'       => array( 'type' => 'integer', 'description' => 'Position among siblings. Default: append at the end.' ),
 					),
 					'required' => array( 'post_id', 'widget_type' ),
@@ -252,8 +257,11 @@ class DMCP_Tools_Elementor {
 					'properties' => array(
 						'post_id'   => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'parent_id' => array( 'type' => 'string', 'description' => 'ID of the parent container to nest inside. Omit to insert at the page\'s top level.' ),
-						'columns'   => array( 'type' => 'integer', 'description' => 'Number of equal-width columns to create inside. Default: 1.' ),
-						'settings'  => array( 'type' => 'object', 'description' => 'Settings for the new section/container (e.g. padding).' ),
+						'columns'   => array( 'type' => 'integer', 'description' => 'Number of equal-width columns to create inside. Default: 1. Ignored when element_type is set.' ),
+						'element_type' => array( 'type' => 'string', 'description' => 'Elementor 4 atomic container to insert instead: "e-flexbox", "e-div-block" or "e-grid". Lay it out with css (e.g. "display:flex; flex-direction:row; gap:24px"). Omit for the classic Section/Container.' ),
+						'settings'  => array( 'type' => 'object', 'description' => 'Settings for the new section/container (e.g. padding). Atomic containers: plain values such as {"tag":"section"}.' ),
+						'css'       => array( 'type' => 'string', 'description' => $css_description ),
+						'title'     => array( 'type' => 'string', 'description' => 'Atomic containers: optional navigator label.' ),
 						'index'     => array( 'type' => 'integer', 'description' => 'Position among siblings. Default: append at the end.' ),
 					),
 					'required' => array( 'post_id' ),
@@ -345,6 +353,10 @@ class DMCP_Tools_Elementor {
 		$copy = $element;
 		unset( $copy['elements'] );
 
+		if ( DMCP_Atomic::is_atomic_element( $element ) ) {
+			$copy['css'] = DMCP_Atomic::css_of( $element );
+		}
+
 		return DMCP_MCP_Server::tool_success( wp_json_encode( $copy, JSON_PRETTY_PRINT ) );
 	}
 
@@ -361,9 +373,44 @@ class DMCP_Tools_Elementor {
 			return DMCP_MCP_Server::tool_success( __( 'No widgets found.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$atomic = DMCP_Atomic::list_types();
+		$marks  = array();
+		foreach ( $atomic as $type ) {
+			$marks[ $type['name'] ] = $type['creatable'] ? ' [atomic]' : ' [atomic, edit-only]';
+		}
+
 		$lines = array();
 		foreach ( $widgets as $w ) {
-			$lines[] = sprintf( '%s — "%s" (%s)', $w['name'], $w['title'], implode( ', ', $w['categories'] ) );
+			$lines[] = sprintf(
+				'%s — "%s" (%s)%s',
+				$w['name'],
+				$w['title'],
+				implode( ', ', $w['categories'] ),
+				isset( $marks[ $w['name'] ] ) ? $marks[ $w['name'] ] : ''
+			);
+		}
+
+		$containers = array_filter(
+			$atomic,
+			function ( $type ) {
+				return 'container' === $type['kind'];
+			}
+		);
+		if ( $containers ) {
+			$lines[] = '';
+			$lines[] = 'Atomic (Elementor 4) containers — insert with elementor_insert_container element_type, or as a build_page node type; style with css:';
+			$edit_only = array();
+			foreach ( $containers as $c ) {
+				if ( $c['creatable'] ) {
+					$lines[] = sprintf( '%s — "%s"', $c['name'], $c['title'] );
+				} else {
+					$edit_only[] = $c['name'];
+				}
+			}
+			if ( $edit_only ) {
+				$lines[] = 'Edit-only composite elements (add them in the Elementor editor; existing ones can be edited): ' . implode( ', ', $edit_only );
+			}
+			$lines[] = 'Atomic widgets ([atomic]) take plain settings plus css and must be placed inside an atomic container. [edit-only] elements can be edited but not created here.';
 		}
 
 		return DMCP_MCP_Server::tool_success( implode( "\n", $lines ) );
@@ -378,6 +425,14 @@ class DMCP_Tools_Elementor {
 	public function elementor_get_widget_schema( $args ) {
 		if ( empty( $args['widget_type'] ) ) {
 			return DMCP_MCP_Server::tool_error( __( 'widget_type is required.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$atomic_description = DMCP_Atomic::is_atomic_type( sanitize_key( $args['widget_type'] ) ) ? DMCP_Atomic::describe( sanitize_key( $args['widget_type'] ) ) : null;
+		if ( is_wp_error( $atomic_description ) ) {
+			return DMCP_MCP_Server::tool_error( $atomic_description->get_error_message() );
+		}
+		if ( null !== $atomic_description ) {
+			return DMCP_MCP_Server::tool_success( $atomic_description );
 		}
 
 		$schema = DMCP_Elementor_Helper::get_widget_schema( sanitize_key( $args['widget_type'] ), ! empty( $args['include_advanced'] ) );
@@ -579,6 +634,53 @@ class DMCP_Tools_Elementor {
 		}
 
 		$new_settings = isset( $args['settings'] ) && is_array( $args['settings'] ) ? $args['settings'] : array();
+
+		$stored_name = ! empty( $element['widgetType'] ) ? $element['widgetType'] : ( $element['elType'] ?? '' );
+		if ( DMCP_Atomic::is_missing_atomic_name( $stored_name ) ) {
+			return DMCP_MCP_Server::tool_error( DMCP_Atomic::missing_message( $stored_name ) );
+		}
+
+		if ( DMCP_Atomic::is_atomic_element( $element ) ) {
+			$atomic_name = $stored_name;
+			$warnings    = array();
+
+			if ( empty( $new_settings ) && empty( $args['css'] ) ) {
+				return DMCP_MCP_Server::tool_error( __( 'Nothing to update — pass settings and/or css.', 'digitalindo-mcp-claude' ) );
+			}
+
+			if ( ! empty( $args['globals'] ) ) {
+				$warnings[] = __( '"globals" is not used by atomic elements and was ignored — style with css instead.', 'digitalindo-mcp-claude' );
+			}
+
+			if ( $new_settings ) {
+				$resolved = DMCP_Atomic::resolve_settings( $atomic_name, $new_settings, isset( $element['settings'] ) && is_array( $element['settings'] ) ? $element['settings'] : array() );
+				if ( is_wp_error( $resolved ) ) {
+					return DMCP_MCP_Server::tool_error( $resolved->get_error_message() );
+				}
+				$element['settings'] = $resolved['settings'];
+				$warnings            = array_merge( $warnings, $resolved['warnings'] );
+			}
+
+			if ( isset( $args['css'] ) && is_string( $args['css'] ) ) {
+				$css_warnings = DMCP_Atomic::apply_css( $element, $args['css'], isset( $args['css_mode'] ) ? $args['css_mode'] : 'patch' );
+				if ( is_wp_error( $css_warnings ) ) {
+					return DMCP_MCP_Server::tool_error( $css_warnings->get_error_message() );
+				}
+				$warnings = array_merge( $warnings, $css_warnings );
+			}
+
+			DMCP_Elementor_Helper::save_data( $post_id, $data );
+
+			return DMCP_MCP_Server::tool_success(
+				sprintf(
+					/* translators: 1: element ID, 2: post ID */
+					__( 'Element %1$s updated on post %2$d.', 'digitalindo-mcp-claude' ),
+					$element_id,
+					$post_id
+				) . $this->format_warnings( $warnings )
+			);
+		}
+
 		$widget_type  = $element['widgetType'] ?? '';
 		$unknown      = $widget_type ? DMCP_Elementor_Helper::validate_settings( $widget_type, $new_settings ) : array();
 
@@ -628,6 +730,11 @@ class DMCP_Tools_Elementor {
 		}
 
 		$widget_type = sanitize_key( $args['widget_type'] );
+
+		if ( DMCP_Atomic::is_atomic_type( $widget_type ) ) {
+			return $this->insert_atomic_element( $post_id, $widget_type, $args );
+		}
+
 		$schema      = DMCP_Elementor_Helper::get_widget_schema( $widget_type );
 
 		if ( is_wp_error( $schema ) ) {
@@ -700,6 +807,23 @@ class DMCP_Tools_Elementor {
 
 		if ( ! get_post( $post_id ) ) {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
+		}
+
+		if ( ! empty( $args['element_type'] ) ) {
+			$element_type = sanitize_key( $args['element_type'] );
+
+			if ( DMCP_Atomic::is_missing_atomic_name( $element_type ) ) {
+				return DMCP_MCP_Server::tool_error( DMCP_Atomic::missing_message( $element_type ) );
+			}
+
+			if ( ! DMCP_Atomic::is_atomic_type( $element_type ) ) {
+				return DMCP_MCP_Server::tool_error(
+					/* translators: %s: element type */
+					sprintf( __( '"%s" is not an atomic container on this site. Use e-flexbox, e-div-block or e-grid (see elementor_list_widget_types).', 'digitalindo-mcp-claude' ), $element_type )
+				);
+			}
+
+			return $this->insert_atomic_element( $post_id, $element_type, $args );
 		}
 
 		$use_container = DMCP_Elementor_Helper::uses_container_experiment();
@@ -833,6 +957,15 @@ class DMCP_Tools_Elementor {
 			return DMCP_MCP_Server::tool_error( __( 'structure must be an array of top-level nodes.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$missing = $this->find_missing_atomic( $structure );
+		if ( $missing ) {
+			return DMCP_MCP_Server::tool_error( DMCP_Atomic::missing_message( $missing ) );
+		}
+
+		if ( DMCP_Atomic::structure_has_atomic( $structure ) ) {
+			return $this->build_atomic_page( $post_id, $structure );
+		}
+
 		$warnings = array();
 		$errors   = array();
 		$this->validate_structure_recursive( $structure, $warnings, $errors );
@@ -862,6 +995,152 @@ class DMCP_Tools_Elementor {
 				count( $tree )
 			) . $warning_text
 		);
+	}
+
+	/**
+	 * Find the first structure node that names an atomic type which is not available.
+	 *
+	 * @param array $nodes Structure nodes.
+	 * @return string Type name, or '' when none.
+	 */
+	private function find_missing_atomic( array $nodes ) {
+		foreach ( $nodes as $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+			$type = isset( $node['type'] ) && is_string( $node['type'] ) ? $node['type'] : '';
+			$name = 'widget' === $type ? ( isset( $node['widget_type'] ) && is_string( $node['widget_type'] ) ? $node['widget_type'] : '' ) : $type;
+			if ( DMCP_Atomic::is_missing_atomic_name( $name ) ) {
+				return $name;
+			}
+			if ( ! empty( $node['children'] ) && is_array( $node['children'] ) ) {
+				$found = $this->find_missing_atomic( $node['children'] );
+				if ( '' !== $found ) {
+					return $found;
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Build a page whose structure contains Elementor 4 atomic elements.
+	 * Everything is converted and validated first; any problem aborts the save.
+	 *
+	 * @param int   $post_id   Post ID.
+	 * @param array $structure Structure nodes.
+	 * @return array MCP content result.
+	 */
+	private function build_atomic_page( $post_id, array $structure ) {
+		$warnings = array();
+		$errors   = array();
+		$tree     = array();
+		$number   = 0;
+
+		foreach ( $structure as $node ) {
+			++$number;
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+			$tree[] = DMCP_Atomic::build_node( $node, $warnings, $errors, (string) $number, true );
+		}
+
+		if ( ! empty( $errors ) ) {
+			return DMCP_MCP_Server::tool_error(
+				__( "Nothing was saved — fix these and try again:\n", 'digitalindo-mcp-claude' ) . implode( "\n", $errors )
+			);
+		}
+
+		DMCP_Elementor_Helper::save_data( $post_id, $tree );
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: post ID, 2: number of top-level elements */
+				__( "Elementor page built successfully on post %1\$d.\nTop-level elements: %2\$d", 'digitalindo-mcp-claude' ),
+				$post_id,
+				count( $tree )
+			) . $this->format_warnings( $warnings )
+		);
+	}
+
+	/**
+	 * Insert one atomic widget or container into a page.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $name    Atomic type name (e-heading, e-flexbox, ...).
+	 * @param array  $args    Tool arguments: parent_id, index, settings, css, title.
+	 * @return array MCP content result.
+	 */
+	private function insert_atomic_element( $post_id, $name, array $args ) {
+		$built = DMCP_Atomic::new_element(
+			$name,
+			isset( $args['settings'] ) && is_array( $args['settings'] ) ? $args['settings'] : array(),
+			isset( $args['css'] ) ? $args['css'] : null,
+			isset( $args['title'] ) ? $args['title'] : null
+		);
+
+		if ( is_wp_error( $built ) ) {
+			return DMCP_MCP_Server::tool_error( $built->get_error_message() );
+		}
+
+		$element  = $built['element'];
+		$warnings = $built['warnings'];
+		$data     = DMCP_Elementor_Helper::get_data( $post_id );
+
+		if ( ! empty( $args['parent_id'] ) ) {
+			$parent =& DMCP_Elementor_Helper::find_element_ref( $data, sanitize_text_field( $args['parent_id'] ) );
+
+			if ( null === $parent ) {
+				return DMCP_MCP_Server::tool_error( __( 'parent_id not found on this page.', 'digitalindo-mcp-claude' ) );
+			}
+
+			$not_allowed = DMCP_Atomic::check_child_allowed( $parent, $element );
+			if ( $not_allowed ) {
+				return DMCP_MCP_Server::tool_error( $not_allowed->get_error_message() );
+			}
+
+			if ( ! isset( $parent['elements'] ) || ! is_array( $parent['elements'] ) ) {
+				$parent['elements'] = array();
+			}
+			$index = isset( $args['index'] ) ? absint( $args['index'] ) : count( $parent['elements'] );
+			array_splice( $parent['elements'], $index, 0, array( $element ) );
+		} else {
+			if ( 'widget' === $element['elType'] ) {
+				return DMCP_MCP_Server::tool_error(
+					/* translators: %s: widget type */
+					sprintf( __( '"%s" is a widget and cannot sit directly on the page — insert it into a container (create one with elementor_insert_container element_type e-flexbox / e-div-block).', 'digitalindo-mcp-claude' ), $name )
+				);
+			}
+			$index = isset( $args['index'] ) ? absint( $args['index'] ) : count( $data );
+			array_splice( $data, $index, 0, array( $element ) );
+		}
+
+		DMCP_Elementor_Helper::save_data( $post_id, $data );
+
+		return DMCP_MCP_Server::tool_success(
+			sprintf(
+				/* translators: 1: element ID, 2: type name, 3: post ID */
+				__( "Element inserted.\nElement ID: %1\$s\nType: %2\$s\nPost: %3\$d", 'digitalindo-mcp-claude' ),
+				$element['id'],
+				$name,
+				$post_id
+			) . $this->format_warnings( $warnings )
+		);
+	}
+
+	/**
+	 * Format a warning list for appending to a tool result.
+	 *
+	 * @param string[] $warnings Warnings.
+	 * @return string
+	 */
+	private function format_warnings( array $warnings ) {
+		if ( empty( $warnings ) ) {
+			return '';
+		}
+
+		return "\nWarnings:\n- " . implode( "\n- ", $warnings );
 	}
 
 	/**

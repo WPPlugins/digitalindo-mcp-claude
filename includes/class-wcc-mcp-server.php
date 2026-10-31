@@ -56,9 +56,12 @@ class DMCP_MCP_Server {
 			new DMCP_Tools_Posts(),
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
+			new DMCP_Tools_Terms(),
+			new DMCP_Tools_ContentEdit(),
 			new DMCP_Tools_Media(),
 			new DMCP_Tools_StockPhotos(),
 			new DMCP_Tools_WooCommerce(),
+			new DMCP_Tools_WooAttributes(),
 			new DMCP_Tools_CustomFields(),
 			new DMCP_Tools_Elementor(),
 		);
@@ -492,6 +495,11 @@ class DMCP_MCP_Server {
 			'elementor_delete_global_font',
 			'delete_custom_field',
 			'delete_term_custom_field',
+			'delete_term',
+			'delete_media',
+			'delete_block',
+			'wc_delete_product_variation',
+			'wc_delete_attribute',
 		);
 		if ( in_array( $name, $destructive_tools, true ) ) {
 			$user = wp_get_current_user();
@@ -637,6 +645,9 @@ class DMCP_MCP_Server {
 
 		switch ( $name ) {
 			// Reading definitions / generic lookups.
+			case 'list_taxonomies':
+			case 'list_terms':
+			case 'get_term':
 			case 'elementor_list_widget_types':
 			case 'elementor_get_widget_schema':
 			case 'elementor_list_global_styles':
@@ -658,6 +669,13 @@ class DMCP_MCP_Server {
 			case 'search_stock_photos':
 			case 'import_stock_photo':
 				return current_user_can( 'upload_files' ) ? true : $deny;
+
+			case 'get_media':
+			case 'update_media':
+				return $can_edit( $id( 'attachment_id' ) ) ? true : $deny;
+
+			case 'delete_media':
+				return ( $id( 'attachment_id' ) && current_user_can( 'delete_post', $id( 'attachment_id' ) ) ) ? true : $deny;
 
 			// Creating content.
 			case 'create_post':
@@ -682,6 +700,12 @@ class DMCP_MCP_Server {
 				return true;
 
 			// Post / product / page scoped tools (post_id).
+			case 'get_post_outline':
+			case 'replace_in_post':
+			case 'add_link_in_post':
+			case 'insert_in_post':
+			case 'replace_block':
+			case 'delete_block':
 			case 'get_post':
 			case 'get_post_seo':
 			case 'update_post':
@@ -739,6 +763,17 @@ class DMCP_MCP_Server {
 			case 'wc_update_product_variation':
 				return $can_edit( $id( 'variation_id' ) ) ? true : $deny;
 
+			case 'wc_delete_product_variation':
+				return ( $id( 'variation_id' ) && current_user_can( 'delete_post', $id( 'variation_id' ) ) ) ? true : $deny;
+
+			case 'wc_list_attributes':
+				return current_user_can( 'edit_posts' ) ? true : $deny;
+
+			case 'wc_create_attribute':
+			case 'wc_update_attribute':
+			case 'wc_delete_attribute':
+				return current_user_can( 'manage_product_terms' ) ? true : $deny;
+
 			case 'elementor_extract_design_patterns':
 				if ( ! current_user_can( 'edit_posts' ) ) {
 					return $deny;
@@ -751,6 +786,15 @@ class DMCP_MCP_Server {
 				return true;
 
 			// Taxonomy management.
+			case 'create_term':
+				return ( isset( $args['taxonomy'] ) && $term_cap( sanitize_key( (string) $args['taxonomy'] ), 'manage_terms' ) ) ? true : $deny;
+			case 'update_term':
+				return ( $id( 'term_id' ) && current_user_can( 'edit_term', $id( 'term_id' ) ) ) ? true : $deny;
+			case 'delete_term':
+				return ( $id( 'term_id' ) && current_user_can( 'delete_term', $id( 'term_id' ) ) ) ? true : $deny;
+			case 'assign_terms':
+				return ( $can_edit( $id( 'post_id' ) ) && isset( $args['taxonomy'] ) && $term_cap( sanitize_key( (string) $args['taxonomy'] ), 'assign_terms' ) ) ? true : $deny;
+
 			case 'create_category':
 				return $term_cap( 'category', 'manage_terms' ) ? true : $deny;
 			case 'create_tag':

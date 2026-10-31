@@ -3,7 +3,7 @@
  * Plugin Name:       Digitalindo MCP for Claude AI
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       AI Elementor page builder for Claude AI — create and edit real Elementor pages, plus posts, SEO, and media, via MCP (Model Context Protocol).
- * Version:           1.5.3
+ * Version:           1.6.0
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.5.3' );
+define( 'DMCP_VERSION',       '1.6.0' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -125,15 +125,21 @@ final class Digitalindo_MCP {
 	private function load_dependencies() {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-loader.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-auth.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-content.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-posts.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-seo.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-taxonomies.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-terms.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-content-edit.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-image-helper.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-media.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-stock-photos.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-wc-fields.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-woocommerce.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-woo-attributes.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-custom-fields.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-elementor-helper.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-atomic.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-elementor.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-mcp-server.php';
 
