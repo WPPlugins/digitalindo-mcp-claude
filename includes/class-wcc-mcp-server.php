@@ -153,6 +153,8 @@ class DMCP_MCP_Server {
 	 * @return true|WP_Error True if authorised, WP_Error otherwise.
 	 */
 	public function check_permission( WP_REST_Request $request ) {
+		DMCP_Auth::reset_request_state();
+
 		// 1. API key authentication (non-interactive clients such as Claude AI).
 		$api_key = $this->auth->get_api_key_from_request( $request );
 		if ( $api_key ) {
@@ -438,7 +440,7 @@ class DMCP_MCP_Server {
 	 * @return array MCP content result.
 	 */
 	private function method_tools_call( $params ) {
-		$name      = isset( $params['name'] ) ? sanitize_key( $params['name'] ) : '';
+		$name      = isset( $params['name'] ) && is_string( $params['name'] ) ? sanitize_key( $params['name'] ) : '';
 		$arguments = isset( $params['arguments'] ) && is_array( $params['arguments'] ) ? $params['arguments'] : array();
 
 		$enabled = $this->get_enabled_tools();
@@ -456,6 +458,25 @@ class DMCP_MCP_Server {
 				__( 'Tool "%s" is not registered.', 'digitalindo-mcp-claude' ),
 				$name
 			) );
+		}
+
+		// Coerce/validate argument types against the tool's own schema, so a
+		// malformed call (e.g. an array where a string is expected) is a clean
+		// tool error instead of a PHP TypeError.
+		$arguments = $this->normalize_arguments( $name, $arguments );
+		if ( is_string( $arguments ) ) {
+			return $this->tool_error( $arguments );
+		}
+
+		// API-key requests are administrator-equivalent by design. Anyone else
+		// (cookie / Application Password) is limited to what their own WordPress
+		// capabilities allow — an `edit_posts` user must not gain site-wide or
+		// other-users' powers just because they can reach this endpoint.
+		if ( ! DMCP_Auth::is_api_key_request() ) {
+			$denied = $this->authorize_session_tool( $name, $arguments );
+			if ( true !== $denied ) {
+				return $this->tool_error( $denied );
+			}
 		}
 
 		// Destructive operations require delete_posts capability for WP user sessions.
@@ -484,11 +505,356 @@ class DMCP_MCP_Server {
 
 		try {
 			$output = call_user_func( $this->tools[ $name ], $arguments );
-		} catch ( Exception $e ) {
+		} catch ( Throwable $e ) {
 			return $this->tool_error( $e->getMessage() );
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Coerce tool arguments to the types declared in the tool's input schema.
+	 *
+	 * @param string $name      Tool name.
+	 * @param array  $arguments Raw arguments.
+	 * @return array|string Normalised arguments, or an error message string.
+	 */
+	private function normalize_arguments( $name, array $arguments ) {
+		if ( empty( $this->tool_definitions[ $name ]['inputSchema']['properties'] ) ) {
+			return $arguments;
+		}
+
+		$properties = (array) $this->tool_definitions[ $name ]['inputSchema']['properties'];
+
+		foreach ( $arguments as $key => $value ) {
+			if ( null === $value ) {
+				unset( $arguments[ $key ] );
+				continue;
+			}
+
+			if ( ! isset( $properties[ $key ]['type'] ) || ! is_string( $properties[ $key ]['type'] ) ) {
+				continue;
+			}
+
+			$type = $properties[ $key ]['type'];
+
+			switch ( $type ) {
+				case 'string':
+					if ( is_array( $value ) || is_object( $value ) ) {
+						return $this->invalid_argument( $key, 'string' );
+					}
+					$arguments[ $key ] = (string) $value;
+					break;
+
+				case 'integer':
+					if ( is_int( $value ) ) {
+						break;
+					}
+					if ( ( is_float( $value ) && floor( $value ) === $value ) || ( is_string( $value ) && preg_match( '/^-?\d+$/', trim( $value ) ) ) ) {
+						$arguments[ $key ] = (int) $value;
+						break;
+					}
+					return $this->invalid_argument( $key, 'integer' );
+
+				case 'number':
+					if ( is_numeric( $value ) && ! is_string( $value ) ) {
+						break;
+					}
+					if ( is_string( $value ) && is_numeric( $value ) ) {
+						$arguments[ $key ] = $value + 0;
+						break;
+					}
+					return $this->invalid_argument( $key, 'number' );
+
+				case 'boolean':
+					if ( is_bool( $value ) ) {
+						break;
+					}
+					$bool = filter_var( $value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+					if ( is_scalar( $value ) && null !== $bool ) {
+						$arguments[ $key ] = $bool;
+						break;
+					}
+					return $this->invalid_argument( $key, 'boolean' );
+
+				case 'array':
+				case 'object':
+					if ( is_string( $value ) ) {
+						$decoded = json_decode( $value, true );
+						if ( is_array( $decoded ) ) {
+							$arguments[ $key ] = $decoded;
+							break;
+						}
+					}
+					if ( ! is_array( $value ) ) {
+						return $this->invalid_argument( $key, $type );
+					}
+					break;
+			}
+		}
+
+		return $arguments;
+	}
+
+	/**
+	 * @param string $key      Argument name.
+	 * @param string $expected Expected type.
+	 * @return string
+	 */
+	private function invalid_argument( $key, $expected ) {
+		return sprintf(
+			/* translators: 1: argument name, 2: expected type */
+			__( 'Invalid argument "%1$s": expected %2$s.', 'digitalindo-mcp-claude' ),
+			sanitize_key( $key ),
+			$expected
+		);
+	}
+
+	/**
+	 * Capability gate for non-API-key (WordPress user) requests.
+	 *
+	 * Fails closed: any tool not listed below requires `manage_options`.
+	 *
+	 * @param string $name Tool name.
+	 * @param array  $args Normalised tool arguments.
+	 * @return true|string True when allowed, otherwise an error message.
+	 */
+	private function authorize_session_tool( $name, array $args ) {
+		$deny = __( 'You do not have permission to use this tool.', 'digitalindo-mcp-claude' );
+
+		$id = function ( $key ) use ( $args ) {
+			return isset( $args[ $key ] ) ? absint( $args[ $key ] ) : 0;
+		};
+
+		$can_edit = function ( $post_id ) {
+			return $post_id && get_post( $post_id ) && current_user_can( 'edit_post', $post_id );
+		};
+
+		$term_cap = function ( $taxonomy, $cap_name ) {
+			$tax = get_taxonomy( $taxonomy );
+			return $tax && current_user_can( $tax->cap->$cap_name );
+		};
+
+		switch ( $name ) {
+			// Reading definitions / generic lookups.
+			case 'elementor_list_widget_types':
+			case 'elementor_get_widget_schema':
+			case 'elementor_list_global_styles':
+			case 'get_seo_templates':
+			case 'list_categories':
+			case 'list_tags':
+			case 'wc_list_product_categories':
+			case 'wc_list_product_tags':
+				return current_user_can( 'edit_posts' ) ? true : $deny;
+
+			// Listing other people's content, including drafts.
+			case 'list_posts':
+			case 'wc_list_products':
+				return current_user_can( 'edit_others_posts' ) ? true : $deny;
+
+			// Uploading / importing media.
+			case 'upload_media':
+			case 'list_media':
+			case 'search_stock_photos':
+			case 'import_stock_photo':
+				return current_user_can( 'upload_files' ) ? true : $deny;
+
+			// Creating content.
+			case 'create_post':
+				$type = isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'post';
+				$obj  = get_post_type_object( $type );
+				if ( ! $obj || ! current_user_can( $obj->cap->create_posts ) ) {
+					return $deny;
+				}
+				if ( isset( $args['status'] ) && in_array( $args['status'], array( 'publish', 'future' ), true ) && ! current_user_can( $obj->cap->publish_posts ) ) {
+					return $deny;
+				}
+				return true;
+
+			case 'wc_create_product':
+				$obj = get_post_type_object( 'product' );
+				if ( ! $obj || ! current_user_can( $obj->cap->create_posts ) ) {
+					return $deny;
+				}
+				if ( isset( $args['status'] ) && 'publish' === $args['status'] && ! current_user_can( $obj->cap->publish_posts ) ) {
+					return $deny;
+				}
+				return true;
+
+			// Post / product / page scoped tools (post_id).
+			case 'get_post':
+			case 'get_post_seo':
+			case 'update_post':
+			case 'set_yoast_seo':
+			case 'set_rankmath_seo':
+			case 'set_featured_image':
+			case 'assign_categories':
+			case 'assign_tags':
+			case 'list_custom_fields':
+			case 'get_custom_field':
+			case 'elementor_get_page_structure':
+			case 'elementor_get_element_details':
+			case 'elementor_update_widget_settings':
+			case 'elementor_insert_widget':
+			case 'elementor_insert_container':
+			case 'elementor_delete_element':
+			case 'elementor_build_page':
+				if ( ! $can_edit( $id( 'post_id' ) ) ) {
+					return $deny;
+				}
+				if ( 'update_post' === $name && isset( $args['status'] ) && in_array( $args['status'], array( 'publish', 'future' ), true ) ) {
+					return current_user_can( 'publish_post', $id( 'post_id' ) ) ? true : $deny;
+				}
+				return true;
+
+			case 'set_custom_field':
+			case 'wc_set_custom_field':
+			case 'delete_custom_field':
+				$post_id = $id( 'post_id' );
+				if ( ! $can_edit( $post_id ) ) {
+					return $deny;
+				}
+				$meta_cap = 'delete_custom_field' === $name ? 'delete_post_meta' : 'edit_post_meta';
+				return ( isset( $args['key'] ) && current_user_can( $meta_cap, $post_id, (string) $args['key'] ) ) ? true : $deny;
+
+			case 'delete_post':
+				return ( $id( 'post_id' ) && current_user_can( 'delete_post', $id( 'post_id' ) ) ) ? true : $deny;
+
+			case 'wc_delete_product':
+				return ( $id( 'product_id' ) && current_user_can( 'delete_post', $id( 'product_id' ) ) ) ? true : $deny;
+
+			case 'wc_update_stock':
+				if ( ! $can_edit( $id( 'product_id' ) ) ) {
+					return $deny;
+				}
+				return ( ! $id( 'variation_id' ) || $can_edit( $id( 'variation_id' ) ) ) ? true : $deny;
+
+			case 'wc_update_product':
+			case 'wc_get_product':
+			case 'wc_set_product_attributes':
+			case 'wc_create_product_variation':
+			case 'wc_list_product_variations':
+				return $can_edit( $id( 'product_id' ) ) ? true : $deny;
+
+			case 'wc_update_product_variation':
+				return $can_edit( $id( 'variation_id' ) ) ? true : $deny;
+
+			case 'elementor_extract_design_patterns':
+				if ( ! current_user_can( 'edit_posts' ) ) {
+					return $deny;
+				}
+				foreach ( isset( $args['post_ids'] ) ? (array) $args['post_ids'] : array() as $pid ) {
+					if ( ! $can_edit( absint( $pid ) ) ) {
+						return $deny;
+					}
+				}
+				return true;
+
+			// Taxonomy management.
+			case 'create_category':
+				return $term_cap( 'category', 'manage_terms' ) ? true : $deny;
+			case 'create_tag':
+				return $term_cap( 'post_tag', 'manage_terms' ) ? true : $deny;
+			case 'wc_create_product_category':
+				return $term_cap( 'product_cat', 'manage_terms' ) ? true : $deny;
+			case 'wc_create_product_tag':
+				return $term_cap( 'product_tag', 'manage_terms' ) ? true : $deny;
+
+			case 'wc_update_product_category':
+				return ( $id( 'term_id' ) && current_user_can( 'edit_term', $id( 'term_id' ) ) ) ? true : $deny;
+			case 'wc_delete_product_category':
+				return ( $id( 'term_id' ) && current_user_can( 'delete_term', $id( 'term_id' ) ) ) ? true : $deny;
+
+			// Term SEO / term meta.
+			case 'set_yoast_seo_term':
+			case 'set_rankmath_seo_term':
+			case 'get_term_seo':
+			case 'get_term_custom_field':
+			case 'list_term_custom_fields':
+			case 'set_term_custom_field':
+			case 'delete_term_custom_field':
+				return ( $id( 'term_id' ) && current_user_can( 'edit_term', $id( 'term_id' ) ) ) ? true : $deny;
+
+			// Site-wide design / SEO / catalogue operations.
+			case 'elementor_set_global_color':
+			case 'elementor_delete_global_color':
+			case 'elementor_set_global_font':
+			case 'elementor_delete_global_font':
+				return current_user_can( 'edit_theme_options' ) ? true : $deny;
+
+			case 'wc_bulk_update_products':
+				return current_user_can( 'manage_woocommerce' ) ? true : $deny;
+
+			case 'set_seo_templates':
+			default:
+				return current_user_can( 'manage_options' ) ? true : $deny;
+		}
+	}
+
+	/**
+	 * Valid statuses for a post, from WordPress's registered post statuses.
+	 *
+	 * @param mixed $status Requested status.
+	 * @return string|false Sanitised status, or false when invalid.
+	 */
+	public static function valid_post_status( $status ) {
+		$status = sanitize_key( (string) $status );
+		$allowed = array( 'draft', 'pending', 'private', 'publish', 'future' );
+
+		return in_array( $status, $allowed, true ) ? $status : false;
+	}
+
+	/**
+	 * Post types the tools may read or write: public types only (posts, pages,
+	 * products, other public CPTs), never internal ones like nav menu items,
+	 * revisions, or attachments.
+	 *
+	 * @return string[]
+	 */
+	public static function writable_post_types() {
+		$types = get_post_types( array( 'public' => true ) );
+		unset( $types['attachment'] );
+
+		return array_values( $types );
+	}
+
+	/**
+	 * Sanitise a meta key without lowercasing it (sanitize_key would turn
+	 * `productBrand` into `productbrand`, silently writing a different key).
+	 *
+	 * @param string $key Raw key.
+	 * @return string Sanitised key, may be empty.
+	 */
+	public static function sanitize_meta_key( $key ) {
+		$key = preg_replace( '/[^A-Za-z0-9_\-.:]/', '', (string) $key );
+
+		return substr( $key, 0, 255 );
+	}
+
+	/**
+	 * Internal meta keys that must never be written through the generic
+	 * custom-field tools (doing so corrupts the page/attachment).
+	 *
+	 * @param string $key Meta key.
+	 * @return bool
+	 */
+	public static function is_blocked_meta_key( $key ) {
+		return in_array(
+			$key,
+			array(
+				'_elementor_data',
+				'_elementor_edit_mode',
+				'_elementor_page_settings',
+				'_elementor_template_type',
+				'_wp_attached_file',
+				'_wp_attachment_metadata',
+				'_wp_trash_meta_status',
+				'_wp_trash_meta_time',
+				'_edit_lock',
+				'_edit_last',
+			),
+			true
+		);
 	}
 
 	// -------------------------------------------------------------------------

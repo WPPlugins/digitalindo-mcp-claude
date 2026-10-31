@@ -168,6 +168,11 @@ class DMCP_Tools_WooCommerce {
 							'categories'        => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product categories.' ),
 							'tags'              => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'description' => 'Replaces existing product tags.' ),
 							'featured_image'    => array( 'type' => 'string', 'description' => 'URL of an image to sideload and set as the featured/product image.' ),
+							'gallery_images'    => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Image URLs to sideload; REPLACES the existing product gallery.' ),
+							'weight'            => array( 'type' => 'string', 'description' => 'Weight (numeric string, in the store\'s configured unit). Empty string clears it.' ),
+							'length'            => array( 'type' => 'string', 'description' => 'Length (numeric string). Empty string clears it.' ),
+							'width'             => array( 'type' => 'string', 'description' => 'Width (numeric string). Empty string clears it.' ),
+							'height'            => array( 'type' => 'string', 'description' => 'Height (numeric string). Empty string clears it.' ),
 						),
 						$price_props,
 						$stock_props
@@ -442,6 +447,30 @@ class DMCP_Tools_WooCommerce {
 	}
 
 	/**
+	 * After saving a variation, re-sync the parent variable product.
+	 *
+	 * WooCommerce does not do this automatically when a variation is saved
+	 * outside its own admin screen, which leaves the parent's cached min/max
+	 * price and stock status stale (wrong shop sorting, price filters, and
+	 * "in stock" badges).
+	 *
+	 * @param WC_Product $product Product that was just saved.
+	 */
+	private function sync_parent_product( $product ) {
+		if ( ! $product || ! $product->is_type( 'variation' ) ) {
+			return;
+		}
+
+		$parent_id = $product->get_parent_id();
+		if ( ! $parent_id ) {
+			return;
+		}
+
+		WC_Product_Variable::sync( $parent_id );
+		wc_delete_product_transients( $parent_id );
+	}
+
+	/**
 	 * Apply shared price fields (regular/sale) to a WC_Product.
 	 *
 	 * @param WC_Product $product Product or variation object.
@@ -522,7 +551,11 @@ class DMCP_Tools_WooCommerce {
 		$product     = $is_variable ? new WC_Product_Variable() : new WC_Product_Simple();
 
 		$product->set_name( sanitize_text_field( $args['name'] ) );
-		$product->set_status( isset( $args['status'] ) ? sanitize_key( $args['status'] ) : 'draft' );
+		$status = isset( $args['status'] ) ? DMCP_MCP_Server::valid_post_status( $args['status'] ) : 'draft';
+		if ( false === $status ) {
+			return DMCP_MCP_Server::tool_error( __( 'Invalid status. Use one of: draft, pending, private, publish.', 'digitalindo-mcp-claude' ) );
+		}
+		$product->set_status( $status );
 
 		if ( isset( $args['description'] ) ) {
 			$product->set_description( wp_kses_post( $args['description'] ) );
@@ -626,13 +659,35 @@ class DMCP_Tools_WooCommerce {
 			$product->set_sku( sanitize_text_field( $args['sku'] ) );
 		}
 		if ( isset( $args['status'] ) ) {
-			$product->set_status( sanitize_key( $args['status'] ) );
+			$status = DMCP_MCP_Server::valid_post_status( $args['status'] );
+			if ( false === $status ) {
+				return DMCP_MCP_Server::tool_error( __( 'Invalid status. Use one of: draft, pending, private, publish.', 'digitalindo-mcp-claude' ) );
+			}
+			$product->set_status( $status );
 		}
 		if ( ! empty( $args['categories'] ) && is_array( $args['categories'] ) ) {
 			$product->set_category_ids( array_map( 'absint', $args['categories'] ) );
 		}
 		if ( ! empty( $args['tags'] ) && is_array( $args['tags'] ) ) {
 			$product->set_tag_ids( array_map( 'absint', $args['tags'] ) );
+		}
+		foreach ( array( 'weight', 'length', 'width', 'height' ) as $dimension ) {
+			if ( isset( $args[ $dimension ] ) ) {
+				$product->{ 'set_' . $dimension }( sanitize_text_field( (string) $args[ $dimension ] ) );
+			}
+		}
+
+		if ( ! empty( $args['gallery_images'] ) && is_array( $args['gallery_images'] ) ) {
+			$gallery_ids = array();
+			foreach ( $args['gallery_images'] as $image_url ) {
+				$attachment_id = $this->sideload_image( (string) $image_url );
+				if ( ! is_wp_error( $attachment_id ) ) {
+					$gallery_ids[] = $attachment_id;
+				}
+			}
+			if ( ! empty( $gallery_ids ) ) {
+				$product->set_gallery_image_ids( $gallery_ids );
+			}
 		}
 
 		if ( ! $product->is_type( 'variable' ) ) {
@@ -1109,8 +1164,13 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'Product or variation not found.', 'digitalindo-mcp-claude' ) );
 		}
 
+		if ( ! empty( $args['variation_id'] ) && (int) $product->get_parent_id() !== absint( $args['product_id'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'That variation does not belong to the given product.', 'digitalindo-mcp-claude' ) );
+		}
+
 		$this->apply_stock_fields( $product, $args );
 		$product->save();
+		$this->sync_parent_product( $product );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -1258,6 +1318,7 @@ class DMCP_Tools_WooCommerce {
 		$this->apply_stock_fields( $variation, $args );
 
 		$variation->save();
+		$this->sync_parent_product( $variation );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -1403,7 +1464,12 @@ class DMCP_Tools_WooCommerce {
 			);
 		}
 
-		$changed = 0;
+		if ( isset( $updates['status'] ) && false === DMCP_MCP_Server::valid_post_status( $updates['status'] ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Invalid status. Use one of: draft, pending, private, publish.', 'digitalindo-mcp-claude' ) );
+		}
+
+		$changed  = 0;
+		$mismatch = array();
 		foreach ( $product_ids as $product_id ) {
 			$product = wc_get_product( $product_id );
 			if ( ! $product ) {
@@ -1425,7 +1491,23 @@ class DMCP_Tools_WooCommerce {
 
 			$product->save();
 			$changed++;
+
+			// WooCommerce can override a requested value on save (e.g. stock
+			// status is recalculated from quantity when stock management is
+			// on). Re-read and report instead of claiming success blindly.
+			$fresh = wc_get_product( $product_id );
+			if ( $fresh && isset( $updates['stock_status'] ) && $fresh->get_stock_status() !== $updates['stock_status'] ) {
+				$mismatch[] = sprintf(
+					/* translators: 1: product ID, 2: requested stock status, 3: resulting stock status */
+					__( '#%1$d: requested %2$s but WooCommerce kept %3$s (stock management is on — change the quantity instead)', 'digitalindo-mcp-claude' ),
+					$product_id,
+					$updates['stock_status'],
+					$fresh->get_stock_status()
+				);
+			}
 		}
+
+		$mismatch_note = empty( $mismatch ) ? '' : "\n\n" . __( 'Not applied as requested:', 'digitalindo-mcp-claude' ) . "\n" . implode( "\n", $mismatch );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -1434,7 +1516,7 @@ class DMCP_Tools_WooCommerce {
 				$changed,
 				$query->found_posts,
 				wp_json_encode( $updates )
-			)
+			) . $mismatch_note
 		);
 	}
 
@@ -1459,7 +1541,12 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key   = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		if ( '' === $key || DMCP_MCP_Server::is_blocked_meta_key( $key ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'This meta key cannot be set with this tool.', 'digitalindo-mcp-claude' ) );
+		}
+
 		$value = $args['value'];
 
 		if ( is_string( $value ) ) {

@@ -100,6 +100,7 @@ class DMCP_Tools_CustomFields {
 						'post_id' => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'key'     => array( 'type' => 'string', 'description' => 'Meta/field key.' ),
 						'value'   => array( 'description' => 'Field value. String, number, boolean, or array.' ),
+						'allow_protected' => array( 'type' => 'boolean', 'description' => 'Required to touch keys starting with "_" (internal meta). Some critical internal keys (e.g. _elementor_data) can never be changed here. Default: false.' ),
 					),
 					'required' => array( 'post_id', 'key', 'value' ),
 				),
@@ -136,6 +137,7 @@ class DMCP_Tools_CustomFields {
 					'properties' => array(
 						'post_id' => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'key'     => array( 'type' => 'string', 'description' => 'Meta/field key to delete.' ),
+						'allow_protected' => array( 'type' => 'boolean', 'description' => 'Required to touch keys starting with "_" (internal meta). Some critical internal keys (e.g. _elementor_data) can never be changed here. Default: false.' ),
 					),
 					'required' => array( 'post_id', 'key' ),
 				),
@@ -150,6 +152,7 @@ class DMCP_Tools_CustomFields {
 						'taxonomy' => array( 'type' => 'string', 'description' => 'Taxonomy slug, e.g. "product_cat", "category", "product_brand".' ),
 						'key'      => array( 'type' => 'string', 'description' => 'Meta/field key.' ),
 						'value'    => array( 'description' => 'Field value. String, number, boolean, or array.' ),
+						'allow_protected' => array( 'type' => 'boolean', 'description' => 'Required to touch keys starting with "_" (internal meta). Some critical internal keys (e.g. _elementor_data) can never be changed here. Default: false.' ),
 					),
 					'required' => array( 'term_id', 'taxonomy', 'key', 'value' ),
 				),
@@ -189,6 +192,7 @@ class DMCP_Tools_CustomFields {
 						'term_id'  => array( 'type' => 'integer', 'description' => 'Term ID.' ),
 						'taxonomy' => array( 'type' => 'string', 'description' => 'Taxonomy slug.' ),
 						'key'      => array( 'type' => 'string', 'description' => 'Meta/field key to delete.' ),
+						'allow_protected' => array( 'type' => 'boolean', 'description' => 'Required to touch keys starting with "_" (internal meta). Some critical internal keys (e.g. _elementor_data) can never be changed here. Default: false.' ),
 					),
 					'required' => array( 'term_id', 'taxonomy', 'key' ),
 				),
@@ -234,6 +238,41 @@ class DMCP_Tools_CustomFields {
 	// -------------------------------------------------------------------------
 
 	/**
+	 * Refuse writes/deletes to protected meta unless explicitly allowed.
+	 *
+	 * Keys starting with "_" are internal to WordPress or other plugins.
+	 * A short list of them can corrupt the page or attachment if overwritten,
+	 * so those are never writable here; the rest require allow_protected=true.
+	 *
+	 * @param string $key  Sanitised meta key.
+	 * @param array  $args Tool arguments.
+	 * @return string|null Error message, or null when the write may proceed.
+	 */
+	private function protected_key_error( $key, array $args ) {
+		if ( '' === $key ) {
+			return __( 'A valid meta key is required (letters, numbers, _ - . : only).', 'digitalindo-mcp-claude' );
+		}
+
+		if ( DMCP_MCP_Server::is_blocked_meta_key( $key ) ) {
+			return sprintf(
+				/* translators: %s: meta key */
+				__( '"%s" is internal data that would corrupt the page if overwritten here. Use the dedicated tools (e.g. elementor_* tools) instead.', 'digitalindo-mcp-claude' ),
+				$key
+			);
+		}
+
+		if ( 0 === strpos( $key, '_' ) && empty( $args['allow_protected'] ) ) {
+			return sprintf(
+				/* translators: %s: meta key */
+				__( '"%s" starts with "_" and is treated as internal meta. If you really mean to change it, repeat the call with allow_protected=true.', 'digitalindo-mcp-claude' ),
+				$key
+			);
+		}
+
+		return null;
+	}
+
+	/**
 	 * Set a custom field on a post.
 	 *
 	 * @param array $args Tool arguments.
@@ -250,7 +289,12 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		$key_error = $this->protected_key_error( $key, $args );
+		if ( null !== $key_error ) {
+			return DMCP_MCP_Server::tool_error( $key_error );
+		}
 		update_post_meta( $post_id, $key, $this->sanitize_value( $args['value'] ) );
 
 		return DMCP_MCP_Server::tool_success(
@@ -280,7 +324,7 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
 
 		if ( ! metadata_exists( 'post', $post_id, $key ) ) {
 			return DMCP_MCP_Server::tool_success(
@@ -348,7 +392,12 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		$key_error = $this->protected_key_error( $key, $args );
+		if ( null !== $key_error ) {
+			return DMCP_MCP_Server::tool_error( $key_error );
+		}
 
 		if ( ! metadata_exists( 'post', $post_id, $key ) ) {
 			return DMCP_MCP_Server::tool_error(
@@ -390,7 +439,12 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Term not found for that taxonomy.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		$key_error = $this->protected_key_error( $key, $args );
+		if ( null !== $key_error ) {
+			return DMCP_MCP_Server::tool_error( $key_error );
+		}
 		update_term_meta( $term_id, $key, $this->sanitize_value( $args['value'] ) );
 
 		return DMCP_MCP_Server::tool_success(
@@ -421,7 +475,7 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Term not found for that taxonomy.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
 
 		if ( ! metadata_exists( 'term', $term_id, $key ) ) {
 			return DMCP_MCP_Server::tool_success(
@@ -491,7 +545,12 @@ class DMCP_Tools_CustomFields {
 			return DMCP_MCP_Server::tool_error( __( 'Term not found for that taxonomy.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$key = sanitize_key( $args['key'] );
+		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		$key_error = $this->protected_key_error( $key, $args );
+		if ( null !== $key_error ) {
+			return DMCP_MCP_Server::tool_error( $key_error );
+		}
 
 		if ( ! metadata_exists( 'term', $term_id, $key ) ) {
 			return DMCP_MCP_Server::tool_error(

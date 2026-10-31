@@ -4,7 +4,7 @@ Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, wo
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.5.2
+Stable tag:        1.5.3
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -299,6 +299,23 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Changelog ==
 
+= 1.5.3 =
+* Security: requests authenticated as a regular WordPress user (Application Password / login session) are now limited to what that user's own capabilities allow. Previously any user able to edit posts (e.g. a Contributor) could use the connector to change other people's posts and site-wide settings. The API key connection is unchanged and still has full administrator access
+* Security: the Unsplash access key is now only ever sent to api.unsplash.com — a different "download location" URL is ignored instead of receiving the key
+* Security: repeated failed API-key attempts from one IP address are temporarily blocked (10 failures per 15 minutes; adjustable with the `dmcp_auth_max_failures` and `dmcp_auth_lockout_seconds` filters)
+* Fixed: create_post/update_post no longer silently drop content — tables, divs, nested lists and loose text are preserved (as HTML/paragraph blocks), and trusted video/map iframe embeds (YouTube, Vimeo, Google Maps) are kept
+* Fixed: updating a variation's price, or a variation's stock, now refreshes the parent variable product so shop sorting, price filters and "in stock" status stay correct
+* Fixed: wc_bulk_update_products now reports when WooCommerce overrides a requested stock status instead of claiming success
+* Fixed: update_post on an Elementor page now warns that the visible page is not changed by editing the post body
+* Fixed: Agency plan sites can now use WebP conversion (the plan check only recognized the Pro plan by name)
+* Fixed: custom field keys keep their capitalisation (productBrand was being saved as productbrand); critical internal keys such as _elementor_data can no longer be overwritten, and other "_" keys now need allow_protected=true
+* Fixed: invalid post status values, non-public post types and bad dates are rejected with a clear message instead of being saved
+* Fixed: malformed tool arguments (e.g. a list where text is expected) now return a clear error instead of a server error
+* Fixed: Elementor Global Color/Font changes that Elementor refuses to save are now reported as failures
+* Added: wc_update_product can now change weight, dimensions and the product gallery
+* Added: declared compatible with WooCommerce High-Performance Order Storage (HPOS) and Cart/Checkout blocks
+* Updated: bundled Freemius SDK 2.13.1 -> 2.13.5; tested with WordPress 7.1.4, Elementor 4.3 (and Pro), WooCommerce 11.2, Yoast SEO 28.8
+
 = 1.5.2 =
 * Fixed: category and tag descriptions (regular categories/tags, and WooCommerce product categories/product tags) could not contain HTML — headings, lists, and links were silently stripped on save, even though the tools always accepted them. This was a WordPress core restriction (term descriptions are re-sanitized on save with a comment-level tag filter) that also affects editing these fields in wp-admin itself; it's now safely bypassed only for our own already-sanitized (wp_kses_post) writes, so create_category, create_tag, wc_create_product_category, wc_update_product_category, and wc_create_product_tag all now support full post-level HTML in descriptions
 * Updated: tool descriptions for these fields now explicitly note that HTML is allowed
@@ -368,6 +385,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.5.3 =
+Security and reliability update. Limits Application-Password/login-session access to the user's own permissions, protects the Unsplash key, throttles bad API-key attempts, and fixes content loss and stale variable-product prices. Recommended for everyone. No breaking changes for API-key connections.
 
 = 1.5.2 =
 Fixes category/tag descriptions (including WooCommerce product categories) silently stripping HTML like headings, lists, and links. No breaking changes.

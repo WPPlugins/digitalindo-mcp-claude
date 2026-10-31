@@ -477,6 +477,7 @@ class DMCP_Elementor_Helper {
 	 * @param \Elementor\Core\Kits\Documents\Kit $kit   Kit document.
 	 * @param string                             $key   Top-level settings key to write.
 	 * @param mixed                              $value New value for that key.
+	 * @return true|WP_Error
 	 */
 	private static function save_kit_setting( $kit, $key, $value ) {
 		$raw_settings = $kit->get_meta( '_elementor_page_settings' );
@@ -486,7 +487,16 @@ class DMCP_Elementor_Helper {
 
 		$raw_settings[ $key ] = $value;
 
-		$kit->save( array( 'settings' => $raw_settings ) );
+		// Document::save() returns false (and writes nothing) when the current
+		// user may not edit the Kit — don't report that as a success.
+		if ( ! $kit->save( array( 'settings' => $raw_settings ) ) ) {
+			return new WP_Error(
+				'dmcp_kit_save_failed',
+				__( 'Elementor refused to save the change (the current user cannot edit the site Kit, or the Kit is locked).', 'digitalindo-mcp-claude' )
+			);
+		}
+
+		return true;
 	}
 
 	/**
@@ -515,7 +525,10 @@ class DMCP_Elementor_Helper {
 					if ( $title ) {
 						$system_colors[ $index ]['title'] = $title;
 					}
-					self::save_kit_setting( $kit, 'system_colors', $system_colors );
+					$saved = self::save_kit_setting( $kit, 'system_colors', $system_colors );
+					if ( is_wp_error( $saved ) ) {
+						return $saved;
+					}
 					return $id;
 				}
 			}
@@ -525,7 +538,10 @@ class DMCP_Elementor_Helper {
 					if ( $title ) {
 						$custom_colors[ $index ]['title'] = $title;
 					}
-					self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+					$saved = self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+					if ( is_wp_error( $saved ) ) {
+						return $saved;
+					}
 					return $id;
 				}
 			}
@@ -543,7 +559,10 @@ class DMCP_Elementor_Helper {
 			'color' => $color,
 		);
 
-		self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+		$saved = self::save_kit_setting( $kit, 'custom_colors', $custom_colors );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
 
 		return $new_id;
 	}
@@ -588,7 +607,10 @@ class DMCP_Elementor_Helper {
 			return new WP_Error( 'dmcp_color_not_found', __( 'No custom global color found with that ID.', 'digitalindo-mcp-claude' ) );
 		}
 
-		self::save_kit_setting( $kit, 'custom_colors', $filtered );
+		$saved = self::save_kit_setting( $kit, 'custom_colors', $filtered );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
 
 		return true;
 	}
@@ -637,14 +659,20 @@ class DMCP_Elementor_Helper {
 			foreach ( $system_typography as $index => $t ) {
 				if ( isset( $t['_id'] ) && $t['_id'] === $id ) {
 					$apply_fields( $system_typography[ $index ] );
-					self::save_kit_setting( $kit, 'system_typography', $system_typography );
+					$saved = self::save_kit_setting( $kit, 'system_typography', $system_typography );
+					if ( is_wp_error( $saved ) ) {
+						return $saved;
+					}
 					return $id;
 				}
 			}
 			foreach ( $custom_typography as $index => $t ) {
 				if ( isset( $t['_id'] ) && $t['_id'] === $id ) {
 					$apply_fields( $custom_typography[ $index ] );
-					self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+					$saved = self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+					if ( is_wp_error( $saved ) ) {
+						return $saved;
+					}
 					return $id;
 				}
 			}
@@ -662,7 +690,10 @@ class DMCP_Elementor_Helper {
 		$apply_fields( $new_item );
 
 		$custom_typography[] = $new_item;
-		self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+		$saved = self::save_kit_setting( $kit, 'custom_typography', $custom_typography );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
 
 		return $new_item['_id'];
 	}
@@ -707,7 +738,10 @@ class DMCP_Elementor_Helper {
 			return new WP_Error( 'dmcp_font_not_found', __( 'No custom global font found with that ID.', 'digitalindo-mcp-claude' ) );
 		}
 
-		self::save_kit_setting( $kit, 'custom_typography', $filtered );
+		$saved = self::save_kit_setting( $kit, 'custom_typography', $filtered );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
 
 		return true;
 	}

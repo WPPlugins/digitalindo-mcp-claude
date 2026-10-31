@@ -69,17 +69,63 @@ class DMCP_Auth {
 	}
 
 	/**
+	 * Whether the current request was authenticated with the DMCP API key
+	 * (as opposed to a WordPress user session / Application Password).
+	 *
+	 * API-key requests are admin-equivalent by design. Session requests are
+	 * limited to what the logged-in user's own capabilities allow — see
+	 * DMCP_MCP_Server::authorize_session_tool().
+	 *
+	 * @var bool
+	 */
+	private static $api_key_request = false;
+
+	/**
+	 * @return bool
+	 */
+	public static function is_api_key_request() {
+		return self::$api_key_request;
+	}
+
+	/**
+	 * Forget any previous authentication result. Called at the start of every
+	 * permission check so one request's API-key status can never carry over to
+	 * the next one handled by the same PHP process.
+	 */
+	public static function reset_request_state() {
+		self::$api_key_request = false;
+	}
+
+	/**
 	 * Verify the supplied API key matches the stored one.
 	 *
 	 * Public so DMCP_MCP_Server::check_permission() can call it directly.
+	 * Repeated failures from one IP are throttled (see throttle_key()).
 	 *
 	 * @param string $key Supplied API key.
 	 * @return true|WP_Error
 	 */
 	public function verify_api_key( $key ) {
+		$throttle = $this->throttle_key();
+		$max      = (int) apply_filters( 'dmcp_auth_max_failures', 10 );
+
+		if ( $max > 0 && (int) get_transient( $throttle ) >= $max ) {
+			return new WP_Error(
+				'dmcp_too_many_attempts',
+				__( 'Too many failed authentication attempts. Try again later.', 'digitalindo-mcp-claude' ),
+				array( 'status' => 429 )
+			);
+		}
+
 		$stored = get_option( 'dmcp_api_key', '' );
 
-		if ( empty( $stored ) || ! hash_equals( $stored, $key ) ) {
+		if ( empty( $stored ) || ! hash_equals( $stored, (string) $key ) ) {
+			set_transient(
+				$throttle,
+				(int) get_transient( $throttle ) + 1,
+				(int) apply_filters( 'dmcp_auth_lockout_seconds', 15 * MINUTE_IN_SECONDS )
+			);
+
 			return new WP_Error(
 				'dmcp_invalid_api_key',
 				__( 'Invalid API key.', 'digitalindo-mcp-claude' ),
@@ -87,9 +133,25 @@ class DMCP_Auth {
 			);
 		}
 
+		delete_transient( $throttle );
+
+		self::$api_key_request = true;
 		$this->impersonate_administrator();
 
 		return true;
+	}
+
+	/**
+	 * Transient name used to count failed API-key attempts for this client.
+	 * Keyed on REMOTE_ADDR only — forwarded-for headers are client-controlled
+	 * and would let an attacker dodge the limit.
+	 *
+	 * @return string
+	 */
+	private function throttle_key() {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+
+		return 'dmcp_authfail_' . md5( $ip );
 	}
 
 	/**
@@ -103,24 +165,35 @@ class DMCP_Auth {
 	 * itself carries full trust — impersonating an administrator here makes
 	 * that already-intended trust level actually take effect.
 	 *
-	 * No-op if a real user is already logged in (Application Password path).
+	 * Runs only after the key itself has been verified, and replaces any
+	 * other user already attached to the request: a valid key always means
+	 * administrator-level access, never less (and never a confusing mix).
 	 */
 	private function impersonate_administrator() {
-		if ( get_current_user_id() ) {
-			return;
-		}
-
 		$admins = get_users(
 			array(
 				'role'    => 'administrator',
 				'orderby' => 'ID',
 				'order'   => 'ASC',
 				'number'  => 1,
+				'fields'  => 'ID',
 			)
 		);
 
+		if ( empty( $admins ) ) {
+			$admins = get_users(
+				array(
+					'capability' => 'manage_options',
+					'orderby'    => 'ID',
+					'order'      => 'ASC',
+					'number'     => 1,
+					'fields'     => 'ID',
+				)
+			);
+		}
+
 		if ( ! empty( $admins ) ) {
-			wp_set_current_user( $admins[0]->ID );
+			wp_set_current_user( (int) $admins[0] );
 		}
 	}
 

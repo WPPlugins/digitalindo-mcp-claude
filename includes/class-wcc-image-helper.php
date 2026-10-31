@@ -59,7 +59,8 @@ class DMCP_Image_Helper {
 			return false;
 		}
 
-		$available = dmcp_fs()->can_use_premium_code() && dmcp_fs()->is_plan( 'pro', true );
+		// No $exact flag: Pro or any higher plan (Agency) qualifies.
+		$available = dmcp_fs()->can_use_premium_code() && dmcp_fs()->is_plan( 'pro' );
 
 		/**
 		 * Filter whether WebP conversion should be available.

@@ -280,17 +280,28 @@ class DMCP_Tools_StockPhotos {
 		}
 
 		// Unsplash API guidelines require pinging download_location when a photo is used.
+		$tracking_notice = '';
 		if ( ! empty( $args['unsplash_download_location'] ) ) {
 			$settings   = get_option( 'dmcp_settings', array() );
 			$access_key = isset( $settings['unsplash_access_key'] ) ? $settings['unsplash_access_key'] : '';
 			if ( ! empty( $access_key ) ) {
-				wp_remote_get(
-					esc_url_raw( $args['unsplash_download_location'] ),
-					array(
-						'timeout' => 10,
-						'headers' => array( 'Authorization' => 'Client-ID ' . $access_key ),
-					)
-				);
+				// The request carries the site's Unsplash access key, so it may
+				// only ever go to Unsplash's own API — never to a caller-supplied
+				// host (that would leak the key and allow server-side requests).
+				$location = esc_url_raw( $args['unsplash_download_location'] );
+				$parts    = wp_parse_url( $location );
+
+				if ( ! empty( $parts['scheme'] ) && ! empty( $parts['host'] ) && 'https' === strtolower( $parts['scheme'] ) && 'api.unsplash.com' === strtolower( $parts['host'] ) ) {
+					wp_safe_remote_get(
+						$location,
+						array(
+							'timeout' => 10,
+							'headers' => array( 'Authorization' => 'Client-ID ' . $access_key ),
+						)
+					);
+				} else {
+					$tracking_notice = "\n" . __( 'Unsplash download tracking skipped: unsplash_download_location must be an https://api.unsplash.com URL.', 'digitalindo-mcp-claude' );
+				}
 			}
 		}
 
@@ -321,7 +332,7 @@ class DMCP_Tools_StockPhotos {
 				__( "Stock photo imported successfully.\nAttachment ID: %1\$d\nURL: %2\$s", 'digitalindo-mcp-claude' ),
 				$attachment_id,
 				wp_get_attachment_url( $attachment_id )
-			) . $webp_notice . $featured_notice
+			) . $webp_notice . $featured_notice . $tracking_notice
 		);
 	}
 }

@@ -123,10 +123,177 @@ class DMCP_Tools_Posts {
 	// -------------------------------------------------------------------------
 
 	/**
+	 * Sanitise content for storage: post-level kses plus <iframe> embeds, but
+	 * only for a short list of trusted embed hosts (video, maps).
+	 *
+	 * @param string $content Raw content.
+	 * @return string
+	 */
+	private function sanitize_content( $content ) {
+		add_filter( 'wp_kses_allowed_html', array( $this, 'allow_embed_iframes' ), 10, 2 );
+		$clean = wp_kses_post( $content );
+		remove_filter( 'wp_kses_allowed_html', array( $this, 'allow_embed_iframes' ), 10 );
+
+		return preg_replace_callback(
+			'~<iframe\b[^>]*>.*?</iframe>~is',
+			array( $this, 'filter_iframe' ),
+			$clean
+		);
+	}
+
+	/**
+	 * `wp_kses_allowed_html` callback: permit <iframe> in post content.
+	 *
+	 * @param array  $tags    Allowed tags.
+	 * @param string $context kses context.
+	 * @return array
+	 */
+	public function allow_embed_iframes( $tags, $context ) {
+		if ( 'post' === $context ) {
+			$tags['iframe'] = array(
+				'src'             => true,
+				'width'           => true,
+				'height'          => true,
+				'title'           => true,
+				'frameborder'     => true,
+				'allow'           => true,
+				'allowfullscreen' => true,
+				'loading'         => true,
+				'referrerpolicy'  => true,
+				'class'           => true,
+			);
+		}
+
+		return $tags;
+	}
+
+	/**
+	 * Keep an <iframe> only when it points at a trusted embed host over HTTPS.
+	 *
+	 * @param array $match preg match.
+	 * @return string The iframe markup, or an empty string.
+	 */
+	private function filter_iframe( $match ) {
+		if ( ! preg_match( '~\bsrc\s*=\s*["\']([^"\']+)["\']~i', $match[0], $m ) ) {
+			return '';
+		}
+
+		$parts = wp_parse_url( html_entity_decode( $m[1] ) );
+		if ( empty( $parts['scheme'] ) || 'https' !== strtolower( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+
+		$host = strtolower( $parts['host'] );
+		$path = isset( $parts['path'] ) ? $parts['path'] : '';
+
+		$trusted = in_array( $host, array( 'www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com' ), true )
+			|| ( 'www.google.com' === $host && 0 === strpos( $path, '/maps/embed' ) );
+
+		return $trusted ? $match[0] : '';
+	}
+
+	/**
+	 * Split HTML into its top-level nodes, respecting nesting (so a nested
+	 * <ul> stays inside its parent list instead of ending it early).
+	 *
+	 * @param string $html HTML.
+	 * @return array[] Each node: array( 'kind' => 'text'|'element', 'tag' => string, 'html' => string ).
+	 */
+	private function split_top_level( $html ) {
+		$void  = array( 'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr' );
+		$nodes = array();
+
+		preg_match_all(
+			'~<!--.*?-->|</?([a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|\'[^\']*\'|[^>"\'])*>~s',
+			$html,
+			$tokens,
+			PREG_SET_ORDER | PREG_OFFSET_CAPTURE
+		);
+
+		$last       = 0;
+		$stack      = array();
+		$node_start = 0;
+		$node_tag   = '';
+
+		$push_text = function ( $from, $to ) use ( &$nodes, $html ) {
+			$text = trim( substr( $html, $from, $to - $from ) );
+			if ( '' !== $text ) {
+				$nodes[] = array( 'kind' => 'text', 'tag' => '', 'html' => $text );
+			}
+		};
+
+		foreach ( $tokens as $token ) {
+			$raw   = $token[0][0];
+			$start = $token[0][1];
+			$end   = $start + strlen( $raw );
+
+			if ( 0 === strpos( $raw, '<!--' ) ) {
+				continue;
+			}
+
+			$tag      = strtolower( $token[1][0] );
+			$is_close = '/' === $raw[1];
+			$is_void  = in_array( $tag, $void, true ) || '/>' === substr( $raw, -2 );
+
+			if ( empty( $stack ) ) {
+				if ( $is_close ) {
+					// Stray closing tag at top level — drop it.
+					$push_text( $last, $start );
+					$last = $end;
+					continue;
+				}
+
+				$push_text( $last, $start );
+
+				if ( $is_void ) {
+					$nodes[] = array( 'kind' => 'element', 'tag' => $tag, 'html' => $raw );
+					$last    = $end;
+				} else {
+					$stack      = array( $tag );
+					$node_start = $start;
+					$node_tag   = $tag;
+				}
+				continue;
+			}
+
+			if ( $is_void ) {
+				continue;
+			}
+
+			if ( ! $is_close ) {
+				$stack[] = $tag;
+				continue;
+			}
+
+			$pos = array_search( $tag, array_reverse( $stack, true ), true );
+			if ( false === $pos ) {
+				continue; // Stray close inside an element.
+			}
+			$stack = array_slice( $stack, 0, $pos );
+
+			if ( empty( $stack ) ) {
+				$nodes[] = array( 'kind' => 'element', 'tag' => $node_tag, 'html' => substr( $html, $node_start, $end - $node_start ) );
+				$last    = $end;
+			}
+		}
+
+		if ( ! empty( $stack ) ) {
+			// Unclosed element — keep everything from its start as-is.
+			$nodes[] = array( 'kind' => 'element', 'tag' => $node_tag, 'html' => substr( $html, $node_start ) );
+		} else {
+			$push_text( $last, strlen( $html ) );
+		}
+
+		return $nodes;
+	}
+
+	/**
 	 * Convert raw HTML or plain text to Gutenberg block markup.
 	 *
 	 * Skips conversion if the content already contains block markers or if the
-	 * site is configured to use the Classic editor.
+	 * site is configured to use the Classic editor. Nothing is ever dropped:
+	 * elements without a matching core block (tables, divs, embeds, ...) and
+	 * loose text are preserved as HTML / paragraph blocks.
 	 *
 	 * @param string $content Raw content.
 	 * @return string Block markup (or original content for classic mode).
@@ -160,23 +327,16 @@ class DMCP_Tools_Posts {
 			return implode( "\n\n", $blocks );
 		}
 
-		// HTML content — convert block-level elements one by one.
-		$output  = array();
-		// Capture the opening tag name so we can route to the right block wrapper.
-		$pattern = '~<(h[1-6]|p|ul|ol|blockquote|pre|figure)(?:[^>]*)>[\s\S]*?</\1>~i';
+		$output = array();
 
-		preg_match_all( $pattern, $content, $matches );
+		foreach ( $this->split_top_level( $content ) as $node ) {
+			$full = $node['html'];
+			$tag  = $node['tag'];
 
-		if ( empty( $matches[0] ) ) {
-			// No recognisable block-level elements — wrap as HTML block.
-			return "<!-- wp:html -->\n" . $content . "\n<!-- /wp:html -->";
-		}
-
-		foreach ( $matches[0] as $i => $full ) {
-			$tag = strtolower( $matches[1][ $i ] );
-			if ( preg_match( '/^h([1-6])$/', $tag, $h ) ) {
-				$level    = $h[1];
-				$output[] = "<!-- wp:heading {\"level\":{$level}} -->\n{$full}\n<!-- /wp:heading -->";
+			if ( 'text' === $node['kind'] ) {
+				$output[] = "<!-- wp:paragraph -->\n<p>" . nl2br( $full ) . "</p>\n<!-- /wp:paragraph -->";
+			} elseif ( preg_match( '/^h([1-6])$/', $tag, $h ) ) {
+				$output[] = "<!-- wp:heading {\"level\":{$h[1]}} -->\n{$full}\n<!-- /wp:heading -->";
 			} elseif ( 'p' === $tag ) {
 				$output[] = "<!-- wp:paragraph -->\n{$full}\n<!-- /wp:paragraph -->";
 			} elseif ( 'ul' === $tag ) {
@@ -187,10 +347,10 @@ class DMCP_Tools_Posts {
 				$output[] = "<!-- wp:quote -->\n{$full}\n<!-- /wp:quote -->";
 			} elseif ( 'pre' === $tag ) {
 				$output[] = "<!-- wp:preformatted -->\n{$full}\n<!-- /wp:preformatted -->";
-			} elseif ( 'figure' === $tag ) {
+			} elseif ( 'figure' === $tag && false !== stripos( $full, '<img' ) && false === stripos( $full, '<table' ) ) {
 				$output[] = "<!-- wp:image -->\n{$full}\n<!-- /wp:image -->";
 			} else {
-				$output[] = "<!-- wp:paragraph -->\n<p>{$full}</p>\n<!-- /wp:paragraph -->";
+				$output[] = "<!-- wp:html -->\n{$full}\n<!-- /wp:html -->";
 			}
 		}
 
@@ -208,13 +368,18 @@ class DMCP_Tools_Posts {
 			return DMCP_MCP_Server::tool_error( __( 'title is required.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$raw_content = isset( $args['content'] ) ? wp_kses_post( $args['content'] ) : '';
+		$raw_content = isset( $args['content'] ) ? $this->sanitize_content( $args['content'] ) : '';
+
+		$status = isset( $args['status'] ) ? DMCP_MCP_Server::valid_post_status( $args['status'] ) : 'draft';
+		if ( false === $status ) {
+			return DMCP_MCP_Server::tool_error( __( 'Invalid status. Use one of: draft, pending, private, publish, future.', 'digitalindo-mcp-claude' ) );
+		}
 
 		$post_data = array(
 			'post_title'   => sanitize_text_field( $args['title'] ),
 			'post_content' => $this->to_blocks( $raw_content ),
 			'post_excerpt' => isset( $args['excerpt'] ) ? sanitize_textarea_field( $args['excerpt'] ) : '',
-			'post_status'  => isset( $args['status'] ) ? sanitize_key( $args['status'] ) : 'draft',
+			'post_status'  => $status,
 			'post_type'    => isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'post',
 			'post_author'  => isset( $args['author'] ) ? absint( $args['author'] ) : get_current_user_id(),
 		);
@@ -224,15 +389,28 @@ class DMCP_Tools_Posts {
 		}
 
 		if ( ! empty( $args['date'] ) ) {
-			$post_data['post_date'] = sanitize_text_field( $args['date'] );
+			$timestamp = strtotime( sanitize_text_field( $args['date'] ) );
+			if ( false === $timestamp ) {
+				return DMCP_MCP_Server::tool_error( __( 'Invalid date. Use a format like 2026-12-31 09:00:00.', 'digitalindo-mcp-claude' ) );
+			}
+			$post_data['post_date'] = wp_date( 'Y-m-d H:i:s', $timestamp );
 		}
 
-		// Validate post type.
+		// Validate post type: only public types (never nav menu items, orders, etc).
 		if ( ! post_type_exists( $post_data['post_type'] ) ) {
 			return DMCP_MCP_Server::tool_error(
 				sprintf(
 					/* translators: %s: post type slug */
 					__( 'Post type "%s" does not exist.', 'digitalindo-mcp-claude' ),
+					$post_data['post_type']
+				)
+			);
+		}
+		if ( ! in_array( $post_data['post_type'], DMCP_MCP_Server::writable_post_types(), true ) ) {
+			return DMCP_MCP_Server::tool_error(
+				sprintf(
+					/* translators: %s: post type slug */
+					__( 'Post type "%s" is not a public content type and cannot be created with this tool.', 'digitalindo-mcp-claude' ),
 					$post_data['post_type']
 				)
 			);
@@ -289,19 +467,27 @@ class DMCP_Tools_Posts {
 			);
 		}
 
+		if ( ! in_array( $post->post_type, DMCP_MCP_Server::writable_post_types(), true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'This post type cannot be edited with this tool.', 'digitalindo-mcp-claude' ) );
+		}
+
 		$update_data = array( 'ID' => $post_id );
 
 		if ( isset( $args['title'] ) ) {
 			$update_data['post_title'] = sanitize_text_field( $args['title'] );
 		}
 		if ( isset( $args['content'] ) ) {
-			$update_data['post_content'] = $this->to_blocks( wp_kses_post( $args['content'] ) );
+			$update_data['post_content'] = $this->to_blocks( $this->sanitize_content( $args['content'] ) );
 		}
 		if ( isset( $args['excerpt'] ) ) {
 			$update_data['post_excerpt'] = sanitize_textarea_field( $args['excerpt'] );
 		}
 		if ( isset( $args['status'] ) ) {
-			$update_data['post_status'] = sanitize_key( $args['status'] );
+			$status = DMCP_MCP_Server::valid_post_status( $args['status'] );
+			if ( false === $status ) {
+				return DMCP_MCP_Server::tool_error( __( 'Invalid status. Use one of: draft, pending, private, publish, future.', 'digitalindo-mcp-claude' ) );
+			}
+			$update_data['post_status'] = $status;
 		}
 		if ( isset( $args['slug'] ) ) {
 			$update_data['post_name'] = sanitize_title( $args['slug'] );
@@ -321,13 +507,18 @@ class DMCP_Tools_Posts {
 			wp_set_post_tags( $post_id, array_map( 'absint', $args['tags'] ), false );
 		}
 
+		$elementor_note = '';
+		if ( isset( $args['content'] ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+			$elementor_note = "\n" . __( 'Warning: this page is built with Elementor, which renders its own layout data — the new content was saved to the post body but will NOT change what visitors see. Use the elementor_* tools (e.g. elementor_get_page_structure, elementor_update_widget_settings) to edit the visible page.', 'digitalindo-mcp-claude' );
+		}
+
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
 				/* translators: 1: post ID, 2: post URL */
 				__( "Post updated successfully.\nID: %1\$d\nURL: %2\$s", 'digitalindo-mcp-claude' ),
 				$post_id,
 				get_permalink( $post_id )
-			)
+			) . $elementor_note
 		);
 	}
 
@@ -380,9 +571,14 @@ class DMCP_Tools_Posts {
 		$per_page = min( absint( isset( $args['per_page'] ) ? $args['per_page'] : 10 ), 100 );
 		$paged    = absint( isset( $args['page'] ) ? $args['page'] : 1 );
 
+		$list_type = isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'post';
+		if ( ! in_array( $list_type, DMCP_MCP_Server::writable_post_types(), true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Unknown or non-public post type.', 'digitalindo-mcp-claude' ) );
+		}
+
 		$query_args = array(
 			'post_status'    => isset( $args['status'] ) ? sanitize_key( $args['status'] ) : 'any',
-			'post_type'      => isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'post',
+			'post_type'      => $list_type,
 			'posts_per_page' => $per_page,
 			'paged'          => $paged,
 			'orderby'        => 'date',
@@ -444,6 +640,10 @@ class DMCP_Tools_Posts {
 					$post_id
 				)
 			);
+		}
+
+		if ( ! in_array( $post->post_type, DMCP_MCP_Server::writable_post_types(), true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'This post type cannot be deleted with this tool.', 'digitalindo-mcp-claude' ) );
 		}
 
 		$force  = ! empty( $args['force'] );

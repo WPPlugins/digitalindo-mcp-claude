@@ -3,7 +3,7 @@
  * Plugin Name:       Digitalindo MCP for Claude AI
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       AI Elementor page builder for Claude AI — create and edit real Elementor pages, plus posts, SEO, and media, via MCP (Model Context Protocol).
- * Version:           1.5.2
+ * Version:           1.5.3
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.5.2' );
+define( 'DMCP_VERSION',       '1.5.3' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -83,6 +83,21 @@ if ( ! function_exists( 'dmcp_fs' ) ) {
 	dmcp_fs();
 	do_action( 'dmcp_fs_loaded' );
 }
+
+// ─── WooCommerce compatibility declarations ───────────────────────────────────
+// This plugin only works with products, terms and posts — it never reads or
+// writes orders — so it is safe with High-Performance Order Storage (HPOS)
+// and the Cart/Checkout blocks. Declaring it stops WooCommerce listing the
+// plugin as "incompatible" when a store enables those features.
+add_action(
+	'before_woocommerce_init',
+	function () {
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', DMCP_PLUGIN_FILE, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', DMCP_PLUGIN_FILE, true );
+		}
+	}
+);
 
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 
