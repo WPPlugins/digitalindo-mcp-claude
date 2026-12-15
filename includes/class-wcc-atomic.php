@@ -786,6 +786,31 @@ class DMCP_Atomic {
 			}
 		}
 
+		// Elementor's font control holds ONE family name (it loads it from Google Fonts by that exact
+		// name), so "'Fraunces', serif" would be saved as a family literally called that. Keep the first family.
+		$font_notes = array();
+		$css        = preg_replace_callback(
+			'/(font-family\s*:\s*)([^;}]+)/i',
+			function ( $m ) use ( &$font_notes ) {
+				$parts = explode( ',', $m[2] );
+				$first = trim( $parts[0], " \t\r\n\"'" );
+				if ( count( $parts ) > 1 && '' !== $first ) {
+					$font_notes[] = sprintf(
+						/* translators: %s: font family name */
+						__( 'font-family fallbacks are not supported by Elementor\'s font control; kept "%s" only.', 'digitalindo-mcp-claude' ),
+						$first
+					);
+				}
+				return '' === $first ? $m[0] : $m[1] . $first;
+			},
+			(string) $css
+		);
+
+		// Elementor's flex control stores grow/shrink as whole numbers, so 0.8 silently becomes 0.
+		if ( preg_match( '/flex(?:-grow|-shrink)?\s*:\s*\d*\.\d+/i', $css ) ) {
+			$font_notes[] = __( 'Fractional flex values (e.g. flex:0.8) are not kept by Elementor — use whole numbers such as flex:4 and flex:5 for a 4:5 split.', 'digitalindo-mcp-claude' );
+		}
+
 		try {
 			$converter = new \Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter(
 				\Elementor\Modules\AtomicWidgets\CssConverter\Converter_Registry_Factory::create( null ),
@@ -809,11 +834,14 @@ class DMCP_Atomic {
 			return $invalid;
 		}
 
-		return array_map(
-			function ( $warning ) {
-				return preg_replace( '/^\[n\]\s*/', '', $warning );
-			},
-			isset( $result['warnings'] ) ? (array) $result['warnings'] : array()
+		return array_merge(
+			array_unique( $font_notes ),
+			array_map(
+				function ( $warning ) {
+					return preg_replace( '/^\[n\]\s*/', '', $warning );
+				},
+				isset( $result['warnings'] ) ? (array) $result['warnings'] : array()
+			)
 		);
 	}
 

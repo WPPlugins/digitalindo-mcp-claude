@@ -1,26 +1,28 @@
-=== Digitalindo MCP for Claude AI ===
+=== Digitalindo MCP for Claude AI – Connect Claude to WordPress, Elementor & WooCommerce ===
 Contributors:      digitalindo, abd-hannan
-Tags:              claude, ai, mcp, elementor, ai page builder, elementor ai, woocommerce
+Tags:              claude, mcp, elementor, woocommerce, ai page builder
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.6.0
+Stable tag:        1.6.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-AI Elementor page builder for Claude — create and edit real Elementor pages, plus posts, SEO, media, and WooCommerce automation, all via MCP.
+WordPress MCP server for Claude AI: build Elementor pages and manage WooCommerce, posts, SEO (Yoast, Rank Math) and media with plain-language prompts.
 
 == Description ==
 
-**Digitalindo MCP for Claude AI** connects Claude AI to your WordPress website using the **Model Context Protocol (MCP)**. Once installed, you can instruct Claude to publish content, set SEO meta, and manage your site — without opening the dashboard.
+**Digitalindo MCP for Claude AI** is a **WordPress MCP server** that connects Claude AI to your website using the **Model Context Protocol (MCP)**. Once installed, you can instruct Claude to publish content, set SEO meta, build Elementor pages, manage WooCommerce products and handle your media library — without opening the dashboard.
 
-Works with Claude.ai (web), Claude Code (CLI), and any MCP-compatible AI client.
+Works with Claude.ai (web), Claude Desktop, Claude Code (CLI), and any other MCP-compatible AI client.
+
+*Claude is a trademark of Anthropic, PBC. This plugin is developed independently by Digitalindo and is not affiliated with, endorsed by, or sponsored by Anthropic.*
 
 ---
 
 ### 🔌 What is MCP (Model Context Protocol)?
 
-MCP is an open standard by Anthropic that allows AI models like Claude to connect to external tools and services. Claude AI Connector exposes your WordPress site as an MCP server — so Claude can read and write content just like a human would.
+MCP is an open standard introduced by Anthropic that allows AI models like Claude to connect to external tools and services. This plugin turns your WordPress site into an MCP server — so Claude can read and write content, manage SEO, media and products, and build pages, within the permissions you set.
 
 ---
 
@@ -110,13 +112,12 @@ Ask Claude to design a landing page, and it builds it directly inside Elementor 
 
 ### 💎 Premium Plans
 
-The core plugin — post management, SEO automation, categories/tags, and media tools — is **completely free** and fully functional with no purchase required.
+The core plugin — post management (including scheduled posts), SEO automation, categories, tags and taxonomies, precise content editing, media tools and stock photos — is **completely free**, with no post limit and no purchase required.
 
-Paid plans unlock higher usage limits and advanced automation — including the **AI Elementor page builder** and full WooCommerce product automation on the Agency plan:
+Paid plans add advanced automation — including the **AI Elementor page builder** and full WooCommerce product automation on the Agency plan:
 
-* **Free** — Create/manage posts, categories & tags
-* **Starter** — Unlimited posts, SEO tools, media & featured images, scheduled posts
-* **Pro** — Everything in Starter + bulk post creation, full custom fields CRUD (ACF-compatible, posts and taxonomy terms alike), automatic WebP image conversion, priority support
+* **Free** — Posts and scheduled posts, SEO tools (Yoast SEO and Rank Math), categories, tags and custom taxonomies, content editing, media and featured images, stock photo import
+* **Pro** — Everything in Free + full custom fields CRUD (ACF-compatible, posts and taxonomy terms alike), automatic WebP image conversion, priority support
 * **Agency** — Everything in Pro + 🚀 **AI Elementor page builder** (create and edit real Elementor pages with AI), full WooCommerce product automation, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
@@ -203,17 +204,12 @@ Digitalindo MCP for Claude AI is developed and maintained by **Abd Hannan** at [
 
 ---
 
-### 🔍 Target Use Cases
+### 🔍 Who Is It For?
 
-* **AI Elementor page builder** — create landing pages and full websites with AI, styled to match your site
-* **Create pages with AI** without hand-building every section in the Elementor editor
-* WordPress AI integration for content teams
-* Automated WordPress publishing via Claude AI
-* SEO meta management through natural language commands
-* MCP server for WordPress developers
-* Content workflow automation for agencies and Elementor freelancers
-* WooCommerce product automation — bulk product creation, stock updates, and catalog management via AI
-* E-commerce content and SEO automation for online stores
+* **Agencies and Elementor freelancers** — let Claude build landing pages and service pages in Elementor, styled to match the site, instead of laying out every section by hand
+* **Content and SEO teams** — publish and schedule posts, set Yoast SEO or Rank Math titles, descriptions and focus keywords, and fix SEO for many pages with natural-language commands
+* **Online store owners** — create products, update prices and stock, and manage categories, tags and variations in WooCommerce with Claude
+* **Developers** — an MCP server for WordPress with a documented tool list, per-tool on/off switches and capability checks
 
 == Installation ==
 
@@ -239,6 +235,18 @@ Digitalindo MCP for Claude AI is developed and maintained by **Abd Hannan** at [
 4. Start managing your WordPress content with AI!
 
 == Frequently Asked Questions ==
+
+= What is an MCP server for WordPress? =
+
+An MCP server exposes tools that an AI assistant can call. This plugin makes your WordPress site an MCP server, so Claude can perform actions such as creating a post, updating SEO fields, uploading media, editing an Elementor page or updating a WooCommerce product — using your own site's permissions.
+
+= How do I connect Claude to WordPress? =
+
+Install and activate the plugin, open Settings → Digitalindo MCP for Claude AI, copy your connection URL and API key, then add them in Claude.ai under Settings → Connectors → Add Custom Connector. See "How to Connect Claude to WordPress" above.
+
+= Is this plugin made by Anthropic? =
+
+No. Claude is a trademark of Anthropic, PBC. This is an independent plugin by Digitalindo and is not affiliated with, endorsed by, or sponsored by Anthropic.
 
 = Does this plugin work with Claude.ai web? =
 
@@ -274,7 +282,7 @@ No. Installation is the same as any WordPress plugin. The settings page gives yo
 
 = Does this plugin support WooCommerce? =
 
-Yes. WooCommerce product management (create/update products, categories, tags, stock, price, variations, and custom fields) is available on the **Agency plan**. The free version does not include WooCommerce tools, but every other feature listed above is completely free.
+Yes. WooCommerce product management (create/update products, categories, tags, stock, price, variations, and custom fields) is available on the **Agency plan**. The free version does not include WooCommerce tools. Posts, SEO, categories and tags, media and stock photos are free; custom fields and WebP conversion need the Pro plan, and the Elementor page builder needs the Agency plan.
 
 = Can I create Elementor pages with AI? =
 
@@ -290,7 +298,7 @@ Every widget setting is checked against that widget's real, live control schema 
 
 = Is the free version fully functional, or is it a limited trial? =
 
-The free plan is fully functional for post, SEO, category, tag, and media management — no time limit, no feature crippling. Paid plans (Starter, Pro, Agency) add higher usage limits and advanced automation such as bulk posting, custom fields, WebP conversion, and WooCommerce tools.
+The free features are fully functional — posts (including scheduling), SEO, categories, tags and taxonomies, content editing, media and stock photos — with no time limit and no post limit. Paid plans add custom fields and WebP conversion (Pro), and the Elementor page builder and WooCommerce tools (Agency).
 
 = Do I need a Pixabay or Unsplash account to use stock photos? =
 
@@ -308,6 +316,10 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 4. Post created in WordPress dashboard with all fields populated
 
 == Changelog ==
+
+= 1.6.1 =
+* Fixed: Elementor 4 atomic styling — a `font-family` with fallbacks (e.g. "'Fraunces', serif") was saved as one font literally named that, so the Google Font never loaded. The first family is now kept (Elementor's font control holds a single family) and you are told when fallbacks were dropped
+* Fixed: fractional `flex` values (e.g. flex:0.8) were silently truncated to 0 by Elementor, collapsing columns; you now get a warning to use whole numbers (flex:4 and flex:5 for a 4:5 split)
 
 = 1.6.0 =
 * Added: Elementor 4 "atomic" element support (Agency plan) — elementor_build_page, elementor_insert_widget, elementor_insert_container and elementor_update_widget_settings now accept e-heading, e-paragraph, e-button, e-image, e-svg, e-divider, e-youtube and the e-flexbox / e-div-block / e-grid containers using plain values (e.g. {"title":"Hello","tag":"h2","link":{"url":"…","new_tab":true}}) and a `css` option for styling, including `&:hover{}` states and `@media(--tablet){}` / `@media(--mobile){}` breakpoints. Elementor's own resolver, validator and CSS converter produce the saved data; invalid input is rejected and saves nothing. elementor_get_widget_schema, elementor_list_widget_types and elementor_get_element_details understand atomic elements, and existing composite elements (tabs, accordion, form) can be edited. When the Atomic Widgets experiment is off you get a clear message instead of corrupted data
@@ -410,6 +422,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.6.1 =
+Small fix for Elementor 4 atomic styling: Google Fonts set with a fallback list now load correctly, and fractional flex values are flagged instead of silently collapsing columns. No breaking changes.
 
 = 1.6.0 =
 Adds Elementor 4 atomic element support, 21 new tools (terms, media, precise content editing, global product attributes, variation delete) and many WooCommerce product fields, plus fixes for HTML loss in schema blocks and category descriptions and for Yoast term fields being erased. One behaviour change: attributes on simple products are no longer flagged "used for variations" by default. Recommended for everyone.
