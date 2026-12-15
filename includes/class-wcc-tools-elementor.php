@@ -128,7 +128,7 @@ class DMCP_Tools_Elementor {
 			),
 			array(
 				'name'        => 'elementor_list_widget_types',
-				'description' => 'List every Elementor widget type currently active on this site — core widgets, Elementor Pro, and any installed add-on (e.g. Essential Addons, Happy Addons). Use this to discover what\'s available before choosing a widget for new content.',
+				'description' => 'List every Elementor widget type currently active on this site — core widgets, Elementor Pro, and any installed add-on (e.g. Essential Addons, Happy Addons). Each add-on widget is marked {add-on: <vendor>} and Elementor Pro ones {Pro}; the list is read live, so it is always current. Use it to discover what\'s available before choosing a widget for new content: match the content (services, FAQ, pricing, numbers, quotes, team, logos, timeline, contact...) to the widget that is built for it, then read its fields with elementor_get_widget_schema.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => new stdClass(),
@@ -258,10 +258,17 @@ class DMCP_Tools_Elementor {
 						'post_id'   => array( 'type' => 'integer', 'description' => 'Post ID.' ),
 						'parent_id' => array( 'type' => 'string', 'description' => 'ID of the parent container to nest inside. Omit to insert at the page\'s top level.' ),
 						'columns'   => array( 'type' => 'integer', 'description' => 'Number of equal-width columns to create inside. Default: 1. Ignored when element_type is set.' ),
-						'element_type' => array( 'type' => 'string', 'description' => 'Elementor 4 atomic container to insert instead: "e-flexbox", "e-div-block" or "e-grid". Lay it out with css (e.g. "display:flex; flex-direction:row; gap:24px"). Omit for the classic Section/Container.' ),
+						'element_type' => array( 'type' => 'string', 'description' => 'Elementor 4 atomic container to insert instead: "e-flexbox", "e-div-block" or "e-grid", or a composite: "e-tabs" (give tabs), "e-accordion" (give items), "e-list" (give items), "e-form" (give fields) or "e-carousel" (give slides) — see elementor_get_widget_schema for each. Lay it out with css (e.g. "display:flex; flex-direction:row; gap:24px"). Omit for the classic Section/Container.' ),
 						'settings'  => array( 'type' => 'object', 'description' => 'Settings for the new section/container (e.g. padding). Atomic containers: plain values such as {"tag":"section"}.' ),
 						'css'       => array( 'type' => 'string', 'description' => $css_description ),
 						'title'     => array( 'type' => 'string', 'description' => 'Atomic containers: optional navigator label.' ),
+						'tabs'      => array( 'type' => 'array', 'description' => 'e-tabs: [{"title":"Tab label","children":[nodes]}].', 'items' => array( 'type' => 'object' ) ),
+						'items'     => array( 'type' => 'array', 'description' => 'e-accordion: [{"title":"…","children":[nodes]}]; e-list: ["text", …].' ),
+						'fields'    => array( 'type' => 'array', 'description' => 'e-form: [{"label":"Name","type":"text|email|tel|number|url|password|textarea|checkbox","placeholder":"…","required":true}].', 'items' => array( 'type' => 'object' ) ),
+						'slides'    => array( 'type' => 'array', 'description' => 'e-carousel: [{"children":[nodes]}].', 'items' => array( 'type' => 'object' ) ),
+						'submit_text'     => array( 'type' => 'string', 'description' => 'e-form: label of the submit button.' ),
+						'success_message' => array( 'type' => 'string', 'description' => 'e-form: message shown after sending.' ),
+						'error_message'   => array( 'type' => 'string', 'description' => 'e-form: message shown when sending fails.' ),
 						'index'     => array( 'type' => 'integer', 'description' => 'Position among siblings. Default: append at the end.' ),
 					),
 					'required' => array( 'post_id' ),
@@ -382,11 +389,12 @@ class DMCP_Tools_Elementor {
 		$lines = array();
 		foreach ( $widgets as $w ) {
 			$lines[] = sprintf(
-				'%s — "%s" (%s)%s',
+				'%s — "%s" (%s)%s%s',
 				$w['name'],
 				$w['title'],
 				implode( ', ', $w['categories'] ),
-				isset( $marks[ $w['name'] ] ) ? $marks[ $w['name'] ] : ''
+				isset( $marks[ $w['name'] ] ) ? $marks[ $w['name'] ] : '',
+				( 'core' === $w['provider'] ) ? '' : ( 'pro' === $w['provider'] ? ' {Pro}' : ' {add-on: ' . $w['provider'] . '}' )
 			);
 		}
 
@@ -408,9 +416,9 @@ class DMCP_Tools_Elementor {
 				}
 			}
 			if ( $edit_only ) {
-				$lines[] = 'Edit-only composite elements (add them in the Elementor editor; existing ones can be edited): ' . implode( ', ', $edit_only );
+				$lines[] = 'Parts of composite elements (cannot be created on their own — create the whole e-tabs / e-accordion / e-list / e-form / e-carousel; existing ones can be edited): ' . implode( ', ', $edit_only );
 			}
-			$lines[] = 'Atomic widgets ([atomic]) take plain settings plus css and must be placed inside an atomic container. [edit-only] elements can be edited but not created here.';
+			$lines[] = 'Atomic widgets ([atomic]) take plain settings plus css and must be placed inside an atomic container. [edit-only] elements are parts of a composite: create the composite, then edit them.';
 		}
 
 		return DMCP_MCP_Server::tool_success( implode( "\n", $lines ) );
@@ -445,12 +453,32 @@ class DMCP_Tools_Elementor {
 			return DMCP_MCP_Server::tool_success( __( 'This widget has no configurable settings controls.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$lines = array();
+		$lines     = array();
+		$has_style = false;
 		foreach ( $schema as $c ) {
+			if ( 'style' === $c['tab'] ) {
+				$has_style = true;
+			}
+		}
+		$style_started = false;
+		foreach ( $schema as $c ) {
+			if ( $has_style && 'style' === $c['tab'] && ! $style_started ) {
+				$lines[]       = '--- style controls (colours, typography, spacing; colour keys can be bound to Global Colors with "globals") ---';
+				$style_started = true;
+			}
 			$opts    = $c['options'] ? ' [' . implode( '|', $c['options'] ) . ']' : '';
 			$default = is_scalar( $c['default'] ) ? $c['default'] : wp_json_encode( $c['default'] );
 			$lines[] = sprintf( '%s (%s)%s — default: %s', $c['name'], $c['type'], $opts, $default );
+			if ( $c['fields'] ) {
+				$parts = array();
+				foreach ( $c['fields'] as $fid => $ftype ) {
+					$parts[] = $fid . ' (' . $ftype . ')';
+				}
+				$lines[] = '    each item has: ' . implode( ', ', $parts );
+			}
 		}
+		$lines[] = '';
+		$lines[] = 'Note: defaults are the widget\'s demo content (e.g. "Pro Plan", sample FAQ). Set every text field you use and empty or replace each demo value you do not, or the demo text appears on the page.';
 
 		return DMCP_MCP_Server::tool_success( implode( "\n", $lines ) );
 	}
@@ -492,7 +520,20 @@ class DMCP_Tools_Elementor {
 
 		$id    = ! empty( $args['id'] ) ? sanitize_text_field( $args['id'] ) : null;
 		$title = ! empty( $args['title'] ) ? sanitize_text_field( $args['title'] ) : null;
-		$color = sanitize_text_field( $args['color'] );
+		$color = trim( sanitize_text_field( $args['color'] ) );
+
+		// Hex (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) or an rgb()/rgba()/hsl()/hsla() value, as Elementor's color control accepts.
+		$valid_color = preg_match( '/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $color )
+			|| preg_match( '/^(?:rgb|hsl)a?\(\s*[0-9.%\s,\/-]+\)$/i', $color );
+		if ( ! $valid_color ) {
+			return DMCP_MCP_Server::tool_error(
+				sprintf(
+					/* translators: %s: the value that was given */
+					__( '"%s" is not a valid color. Use a hex value such as #FF5733 (or rgb()/rgba()/hsl()).', 'digitalindo-mcp-claude' ),
+					$color
+				)
+			);
+		}
 
 		$result = DMCP_Elementor_Helper::set_global_color( $id, $title, $color );
 
@@ -1077,7 +1118,8 @@ class DMCP_Tools_Elementor {
 			$name,
 			isset( $args['settings'] ) && is_array( $args['settings'] ) ? $args['settings'] : array(),
 			isset( $args['css'] ) ? $args['css'] : null,
-			isset( $args['title'] ) ? $args['title'] : null
+			isset( $args['title'] ) ? $args['title'] : null,
+			array_intersect_key( $args, array_flip( array( 'tabs', 'items', 'fields', 'slides', 'submit_text', 'success_message', 'error_message' ) ) )
 		);
 
 		if ( is_wp_error( $built ) ) {

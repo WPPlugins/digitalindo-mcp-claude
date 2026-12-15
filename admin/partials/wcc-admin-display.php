@@ -64,7 +64,7 @@ if ( $dmcp_fs_instance && $dmcp_fs_instance->is_registered() ) {
 		<div class="wcc-upgrade-banner__inner">
 			<span class="wcc-upgrade-banner__icon">⚡</span>
 			<div>
-				<strong><?php esc_html_e( 'Need more features? Premium plans add scheduling, WooCommerce tools, Elementor AI page building, bulk operations, and priority support.', 'digitalindo-mcp-claude' ); ?></strong>
+				<strong><?php esc_html_e( 'Need more features? Premium plans add custom fields, WebP conversion, WooCommerce tools, Elementor AI page building, and priority support.', 'digitalindo-mcp-claude' ); ?></strong>
 			</div>
 		</div>
 		<a href="<?php echo esc_url( $dmcp_upgrade_url ); ?>" class="button button-primary wcc-upgrade-btn" target="_blank" rel="noopener noreferrer">
@@ -118,6 +118,8 @@ if ( $dmcp_fs_instance && $dmcp_fs_instance->is_registered() ) {
 			</tr>
 		</table>
 	</div>
+
+	<?php require DMCP_PLUGIN_DIR . 'admin/partials/wcc-admin-keys.php'; ?>
 
 	<!-- ===== Setup Guide ===== -->
 	<div class="wcc-card">

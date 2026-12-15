@@ -225,10 +225,14 @@ class DMCP_Elementor_Helper {
 		$out     = array();
 
 		foreach ( $widgets as $name => $instance ) {
+			$ns = explode( '\\', get_class( $instance ) );
+			$ns = $ns[0];
 			$out[] = array(
 				'name'       => $name,
 				'title'      => $instance->get_title(),
 				'categories' => $instance->get_categories(),
+				// Where the widget comes from, read from its class: core, pro, or the add-on's own namespace.
+				'provider'   => 'Elementor' === $ns ? 'core' : ( 'ElementorPro' === $ns ? 'pro' : $ns ),
 			);
 		}
 
@@ -276,12 +280,24 @@ class DMCP_Elementor_Helper {
 				continue;
 			}
 
+			$fields = null;
+			if ( 'repeater' === $control['type'] && ! empty( $control['fields'] ) && is_array( $control['fields'] ) ) {
+				$fields = array();
+				foreach ( $control['fields'] as $fid => $f ) {
+					if ( is_array( $f ) && ! empty( $f['type'] ) && ! in_array( $f['type'], $skip, true ) ) {
+						$fields[ $fid ] = $f['type'];
+					}
+				}
+			}
+
 			$out[] = array(
 				'name'    => $id,
 				'label'   => $control['label'] ?? $id,
 				'type'    => $control['type'],
 				'default' => $control['default'] ?? null,
 				'options' => isset( $control['options'] ) && is_array( $control['options'] ) ? array_keys( $control['options'] ) : null,
+				'tab'     => isset( $control['tab'] ) ? (string) $control['tab'] : '',
+				'fields'  => $fields,
 			);
 		}
 

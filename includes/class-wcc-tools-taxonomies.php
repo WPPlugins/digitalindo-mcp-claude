@@ -305,6 +305,11 @@ class DMCP_Tools_Taxonomies {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$missing = $this->missing_term_ids( $ids, 'category' );
+		if ( $missing ) {
+			return DMCP_MCP_Server::tool_error( $this->missing_terms_message( $missing, 'category' ) );
+		}
+
 		$result = wp_set_post_categories( $post_id, $ids );
 
 		if ( is_wp_error( $result ) ) {
@@ -340,6 +345,11 @@ class DMCP_Tools_Taxonomies {
 			return DMCP_MCP_Server::tool_error( __( 'Post not found.', 'digitalindo-mcp-claude' ) );
 		}
 
+		$missing = $this->missing_term_ids( $ids, 'post_tag' );
+		if ( $missing ) {
+			return DMCP_MCP_Server::tool_error( $this->missing_terms_message( $missing, 'post_tag' ) );
+		}
+
 		$result = wp_set_post_tags( $post_id, $ids, $append );
 
 		if ( is_wp_error( $result ) ) {
@@ -353,6 +363,42 @@ class DMCP_Tools_Taxonomies {
 				implode( ', ', $ids ),
 				$post_id
 			)
+		);
+	}
+
+	/**
+	 * IDs that are not terms of the given taxonomy. WordPress silently skips
+	 * unknown IDs, which would make a "success" message untrue.
+	 *
+	 * @param int[]  $ids      Term IDs.
+	 * @param string $taxonomy Taxonomy slug.
+	 * @return int[]
+	 */
+	private function missing_term_ids( array $ids, $taxonomy ) {
+		$missing = array();
+		foreach ( $ids as $id ) {
+			$term = $id ? get_term( $id, $taxonomy ) : null;
+			if ( ! $term || is_wp_error( $term ) ) {
+				$missing[] = $id;
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * Error text for IDs that do not exist.
+	 *
+	 * @param int[]  $missing  Unknown IDs.
+	 * @param string $taxonomy Taxonomy slug.
+	 * @return string
+	 */
+	private function missing_terms_message( array $missing, $taxonomy ) {
+		return sprintf(
+			/* translators: 1: term IDs, 2: taxonomy slug */
+			__( 'Term ID(s) %1$s do not exist in "%2$s". Nothing was changed.', 'digitalindo-mcp-claude' ),
+			implode( ', ', $missing ),
+			$taxonomy
 		);
 	}
 }

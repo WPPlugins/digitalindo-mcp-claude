@@ -182,9 +182,10 @@ class DMCP_Atomic {
 	/**
 	 * Why an atomic type cannot be created from scratch by these tools, if so.
 	 *
-	 * Composite elements (tabs, accordion, form, ...) need a fixed internal
-	 * structure of required children that only the editor builds. They can
-	 * still be edited once they exist.
+	 * Tabs, accordion, list, form and carousel are built by DMCP_Atomic_Composites
+	 * from their default structure. The other composite or internal elements
+	 * (single tabs, form inputs, ...) need a parent and are not created on their
+	 * own; they can still be edited once they exist.
 	 *
 	 * @param string $name Atomic type name.
 	 * @return string Empty when the type can be created.
@@ -193,6 +194,10 @@ class DMCP_Atomic {
 		$instance = self::get_type_instance( $name );
 
 		if ( ! $instance || ! method_exists( $instance, 'get_config' ) ) {
+			return '';
+		}
+
+		if ( DMCP_Atomic_Composites::supports( $name ) ) {
 			return '';
 		}
 
@@ -206,7 +211,7 @@ class DMCP_Atomic {
 
 		return sprintf(
 			/* translators: %s: element type */
-			__( '"%s" is a composite or internal Elementor 4 element that needs a fixed internal structure, so it cannot be created from scratch here — add it in the Elementor editor (it can be edited afterwards). For layout use e-flexbox, e-div-block or e-grid.', 'digitalindo-mcp-claude' ),
+			__( '"%s" is a part of a larger Elementor 4 element (or needs a fixed internal structure), so it cannot be created on its own here. Create the whole element instead (e-tabs, e-accordion, e-list, e-form or e-carousel) or add it in the Elementor editor; existing ones can be edited. For layout use e-flexbox, e-div-block or e-grid.', 'digitalindo-mcp-claude' ),
 			$name
 		);
 	}
@@ -350,6 +355,11 @@ class DMCP_Atomic {
 				$line .= ' — ' . $meta['description'];
 			}
 			$lines[] = $line;
+		}
+
+		if ( DMCP_Atomic_Composites::supports( $name ) ) {
+			$lines[] = '';
+			$lines[] = 'Parts: ' . DMCP_Atomic_Composites::describe( $name );
 		}
 
 		$lines[] = '';
@@ -840,9 +850,36 @@ class DMCP_Atomic {
 				function ( $warning ) {
 					return preg_replace( '/^\[n\]\s*/', '', $warning );
 				},
-				isset( $result['warnings'] ) ? (array) $result['warnings'] : array()
+				self::elementor_warning_messages( $result['warnings'] ?? array() )
 			)
 		);
+	}
+
+	/**
+	 * Turn the warnings Elementor returns into a plain list of strings.
+	 *
+	 * Elementor up to 4.3 returns an array of strings; 4.4 returns a Warnings_Bag
+	 * object (casting that to an array leaked as the literal text "Array").
+	 *
+	 * @param mixed $warnings Array of strings, or an object with messages().
+	 * @return string[]
+	 */
+	private static function elementor_warning_messages( $warnings ) {
+		if ( is_object( $warnings ) && method_exists( $warnings, 'messages' ) ) {
+			$warnings = $warnings->messages();
+		}
+
+		$messages = array();
+		foreach ( (array) $warnings as $warning ) {
+			if ( is_array( $warning ) && isset( $warning['message'] ) ) {
+				$warning = $warning['message'];
+			}
+			if ( is_string( $warning ) && '' !== $warning ) {
+				$messages[] = $warning;
+			}
+		}
+
+		return $messages;
 	}
 
 	/**
@@ -915,7 +952,43 @@ class DMCP_Atomic {
 	 * @param string|null $title    Navigator label.
 	 * @return array|WP_Error { element: array, warnings: string[] }
 	 */
-	public static function new_element( $name, array $settings = array(), $css = null, $title = null ) {
+	public static function new_element( $name, array $settings = array(), $css = null, $title = null, array $parts = array() ) {
+		$problem = self::creation_problem( $name );
+		if ( '' !== $problem && self::get_type_instance( $name ) ) {
+			return new WP_Error( 'dmcp_atomic_not_creatable', $problem );
+		}
+
+		if ( DMCP_Atomic_Composites::supports( $name ) && self::get_type_instance( $name ) ) {
+			$warnings = array();
+			$errors   = array();
+			$built    = DMCP_Atomic_Composites::build( $name, array_merge( $parts, array( 'settings' => $settings, 'css' => $css, 'title' => $title ) ), $warnings, $errors, '1' );
+			if ( is_wp_error( $built ) ) {
+				return $built;
+			}
+			if ( $errors ) {
+				return new WP_Error( 'dmcp_atomic_composite', implode( "\n", $errors ) );
+			}
+
+			return array(
+				'element'  => $built,
+				'warnings' => $warnings,
+			);
+		}
+
+		return self::make_element( $name, $settings, $css, $title );
+	}
+
+	/**
+	 * Build one validated element without the "can this be created on its own" check.
+	 * Used for the parts of a composite.
+	 *
+	 * @param string      $name     Atomic type name.
+	 * @param array       $settings Plain settings.
+	 * @param string|null $css      Plain CSS for the local style.
+	 * @param string|null $title    Navigator label.
+	 * @return array|WP_Error { element: array, warnings: string[] }
+	 */
+	public static function make_element( $name, array $settings = array(), $css = null, $title = null ) {
 		$instance = self::get_type_instance( $name );
 
 		if ( ! $instance ) {
@@ -925,11 +998,6 @@ class DMCP_Atomic {
 				/* translators: %s: widget type slug */
 				sprintf( __( 'Atomic widget/element "%s" not found on this site.', 'digitalindo-mcp-claude' ), $name )
 			);
-		}
-
-		$problem = self::creation_problem( $name );
-		if ( '' !== $problem ) {
-			return new WP_Error( 'dmcp_atomic_not_creatable', $problem );
 		}
 
 		$is_widget = $instance instanceof \Elementor\Widget_Base;
@@ -1007,6 +1075,22 @@ class DMCP_Atomic {
 						$warnings[] = sprintf( '#%s %s: unrecognized settings applied anyway: %s', $path, $type_name, implode( ', ', $unknown ) );
 					}
 				}
+			}
+		} elseif ( DMCP_Atomic_Composites::supports( $name ) ) {
+			$children = array();
+			$built    = DMCP_Atomic_Composites::build( $name, $node, $warnings, $errors, $path );
+			if ( is_wp_error( $built ) ) {
+				$errors[] = sprintf( '#%s %s: %s', $path, $name, $built->get_error_message() );
+				$built    = array(
+					'id'       => DMCP_Elementor_Helper::generate_element_id(),
+					'elType'   => 'container',
+					'settings' => array(),
+					'elements' => array(),
+				);
+			}
+			$element = $built;
+			if ( ! empty( $node['children'] ) ) {
+				$warnings[] = sprintf( '#%s %s: "children" is ignored here — give the parts in the "%s" list.', $path, $name, DMCP_Atomic_Composites::TYPES[ $name ] );
 			}
 		} else {
 			$children = isset( $node['children'] ) && is_array( $node['children'] ) ? $node['children'] : array();

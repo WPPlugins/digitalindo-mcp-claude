@@ -4,7 +4,7 @@ Tags:              claude, mcp, elementor, woocommerce, ai page builder
 Requires at least: 5.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.6.1
+Stable tag:        1.6.2
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,99 +26,38 @@ MCP is an open standard introduced by Anthropic that allows AI models like Claud
 
 ---
 
-### 🚀 AI Elementor Page Builder — Create Pages with AI, Not Just Posts
+### 🆕 What's Inside
 
-**Most AI-WordPress connectors stop at blog posts. This one builds real Elementor pages.**
+**Free on every plan**
+* **Posts and pages** — create, update, schedule and list posts, pages and custom post types; set slugs, categories, tags and featured images; edit single blocks, text or links without resending the whole post
+* **SEO** — Yoast SEO and Rank Math titles, descriptions, focus keywords and canonical URLs, also on categories, tags and other terms, plus site-wide SEO templates per post type
+* **Read-only SEO audit** — missing or badly sized meta descriptions and titles, duplicates, images without alt text, noindex pages, thin posts, several H1s, **broken internal and external links** and orphan pages, without changing anything
+* **Activity log and undo** — every change is logged (Settings → Claude Activity) with a one-click Undo for posts, SEO fields, terms, custom fields, redirects, menus and Elementor changes; stored only on your server, never your API key
+* **Connection keys with roles** — one key per person or tool: Full access, Editor or Read only; revoke any key on its own; stored only as a hash
+* **Redirects and navigation menus** — 301/302/307/308 redirects run by the plugin itself (exact address or a whole folder, loop and home-page protection, `test_redirect`, dry run), and classic menus: create, add pages or links, nest, reorder and assign to a theme location
+* **Media** — upload, read, update and delete files (in-use files are protected); import free stock photos from Pixabay or Unsplash with your own API key
 
-Ask Claude to design a landing page, and it builds it directly inside Elementor — sections, columns, widgets, and styling — not a plain-text draft you still have to lay out by hand.
+**💎 Pro plan** — custom fields CRUD (ACF-compatible) for posts and taxonomy terms, and automatic WebP conversion
 
-* **Create Elementor pages with AI** from a single prompt: hero sections, service grids, testimonials, calls to action
-* **Edit any existing Elementor widget** — headings, icon boxes, buttons, and everything else — content and style, safely
-* **Works with Elementor Pro and third-party add-ons** (Essential Addons, Happy Addons, and more) — every widget's valid fields are read live from your site, never a fixed hardcoded list, so it stays accurate as your add-ons update
-* **Follows your site's own design**, not a generic template — Claude can analyze your existing pages first (colors, spacing, commonly-used widgets) and bind new content to your Global Colors/Fonts, so AI-built pages match your brand
-* **Structurally safe by design** — every widget setting is checked against Elementor's own live control schema before it's written, and full-page builds are all-or-nothing (an unknown widget type blocks the save, nothing gets partially written)
-* **Elementor 4 ready** — builds and edits the new atomic elements (Heading, Paragraph, Button, Image, Flexbox, Div block, Grid and more) from plain values and plain CSS, including hover states and tablet/mobile breakpoints; Elementor's own engine converts and validates everything, so what Claude saves is exactly what the editor would write
+**💎 Agency plan — AI Elementor page builder and WooCommerce**
 
-*This AI Elementor page builder is available on the Agency plan — see "Premium Plans" below.*
+Most AI-WordPress connectors stop at blog posts. This one builds real Elementor pages: sections, columns, widgets and styling, not a plain-text draft.
 
----
-
-### ⚡ Key Features
-
-**Post Management**
-* Create new posts with title, content, excerpt, and status
-* Update existing posts by ID
-* Get post details and list all posts
-* Set post status: draft, publish, pending, private
-* Set custom post types
-
-**SEO Automation (WordPress SEO AI)**
-* Set Yoast SEO meta title and meta description
-* Set Yoast focus keyword and canonical URL
-* Set Rank Math SEO title, description, and focus keyword
-* Auto-generate SEO-friendly slugs
-* Set SEO title/description on categories, tags, and any taxonomy term (Yoast and Rank Math)
-* Set a site-wide SEO title/description template per post type — fixes SEO for hundreds of products in one call, no need to edit each one individually
-
-**Content Organization**
-* Create and assign categories
-* Create and assign tags
-* Manage custom taxonomies
-* Read, create, update and delete terms of any taxonomy — categories, tags, product categories, brands and custom taxonomies — including HTML descriptions, parents and images
-* Set featured images from URL or media library
-
-**Precise Content Editing**
-* Read a post's block outline (numbered blocks, headings) before editing
-* Replace text, add an internal link, insert content after a heading, replace or delete a single block — without resending the whole post
-* Works on posts, pages and products; untouched content (including schema/JSON-LD blocks) is preserved byte-for-byte
-
-**Media Management**
-* Upload images to the media library
-* List media files, read a file's details (and where it is used), update its title/alt/caption, or delete it (in-use files are protected)
-* Set featured images on posts
-* Search and import free stock photos from Pixabay and Unsplash (bring your own free API key)
-* 💎 Automatic WebP conversion on upload/import (Pro plan)
-
-**Slug & Permalink Control**
-* Set custom slugs on any post or page
-* Auto-suggest SEO-friendly slugs based on title
-
-**💎 WooCommerce Product Automation (Agency plan)**
-* Create, update, and delete WooCommerce products — simple, variable, external/affiliate or grouped — with Claude, and change a product's type later
-* Set product price, sale price (with schedule), SKU, weight, dimensions, tax class, shipping class, backorders, upsells and cross-sells
-* Full stock management: update stock quantity and stock status per product or variation
-* Create, update, and delete WooCommerce product categories and product tags
-* Manage product variations and attributes (e.g. Color, Size) for variable products — including per-variation weight/dimensions/enable-disable, adding/fixing attributes on products that already exist, and deleting a variation
-* Manage store-wide (global) product attributes and info-only attributes, and assign products to brands
-* Bulk-update many products at once by filter (category, status, stock status) — with a safe dry-run preview before anything is changed
-* Set custom fields / meta (ACF-compatible) on any product or post
-* Works alongside the existing Yoast SEO and Rank Math tools (including their term/category-level and site-wide template variants) for full WooCommerce SEO coverage
-* *Requires WooCommerce installed and an active Agency plan license — see "Premium Plans" below*
-
-**💎 AI Elementor Page Builder (Agency plan)** — see the full pitch above
-* Tools: read page structure, inspect/edit any widget, insert widgets and sections, build a full page in one call, extract style patterns from existing pages
-* Elementor 4 atomic elements: build and edit e-heading, e-paragraph, e-button, e-image and the e-flexbox / e-div-block / e-grid containers with plain values and CSS (`&:hover{}` and `@media(--tablet){}` supported); existing composite elements such as tabs and accordions can be edited
-* Live widget introspection covers Elementor core, Pro, and any installed third-party add-on
-* Full Global Color and Global Font CRUD — create new brand colors/typography, update or delete existing ones, not just read/bind — with automatic CSS cache clearing on every change
-* *Requires Elementor installed and an active Agency plan license — see "Premium Plans" below*
-
-**💎 Custom Fields (Pro plan)**
-* Full CRUD (read, create, update, delete) on custom fields / post meta for any post, page, or product
-* Full CRUD on custom fields / term meta for categories, product categories, brands, tags, and any custom taxonomy
-* ACF-compatible — works with values already saved by Advanced Custom Fields
-* *Requires an active Pro plan license (included in Agency) — see "Premium Plans" below*
+* **Build and edit Elementor pages with AI** from a single prompt, including Elementor Pro and any add-on widget — each widget's valid fields are read live from your site, never a fixed list. Every setting is validated against Elementor's own schema and full-page builds are all-or-nothing
+* **Design guide and 13 section recipes** — save your brand, tone and layout rules once; Claude builds hero, features, cards, steps, stats, testimonials, pricing, FAQ, team, logos, contact and call-to-action sections that follow your Global Colors and Fonts, using real Elementor widgets and icons from Elementor's own library. Optional Talindo Addons widgets when you ask for them
+* **Elementor 4 ready** — atomic elements (Heading, Paragraph, Button, Image, Flexbox, Div block, Grid) from plain values and plain CSS with hover states and breakpoints; **tabs, accordion (FAQ), list, form and carousel** from a plain description; **Global Classes and Variables** to list, create, apply and bind (`var(--brand)`), all undoable
+* **Global Colors and Fonts** — create, update, delete and bind them
+* **WooCommerce** — create and update simple, variable, external and grouped products, variations, categories, tags, brands, global attributes, stock and prices, with a safe dry-run bulk update
 
 ---
 
 ### 💎 Premium Plans
 
-The core plugin — post management (including scheduled posts), SEO automation, categories, tags and taxonomies, precise content editing, media tools and stock photos — is **completely free**, with no post limit and no purchase required.
+The core plugin is **completely free** with no post limit: posts, SEO, taxonomies, content editing, media, stock photos, the SEO audit, activity log and undo, connection keys, redirects and menus.
 
-Paid plans add advanced automation — including the **AI Elementor page builder** and full WooCommerce product automation on the Agency plan:
-
-* **Free** — Posts and scheduled posts, SEO tools (Yoast SEO and Rank Math), categories, tags and custom taxonomies, content editing, media and featured images, stock photo import
-* **Pro** — Everything in Free + full custom fields CRUD (ACF-compatible, posts and taxonomy terms alike), automatic WebP image conversion, priority support
-* **Agency** — Everything in Pro + 🚀 **AI Elementor page builder** (create and edit real Elementor pages with AI), full WooCommerce product automation, unlimited sites
+* **Free** — everything above
+* **Pro** — Free + custom fields CRUD (ACF-compatible), automatic WebP conversion, priority support
+* **Agency** — Pro + the AI Elementor page builder (design guide, recipes, Elementor 4 tabs, forms, Global Classes and Variables) and full WooCommerce automation, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 
@@ -128,55 +67,46 @@ Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 
 1. Install and activate **Digitalindo MCP for Claude AI**
 2. Go to **Settings → Digitalindo MCP for Claude AI** and copy your Claude Connection URL
-3. Open Claude.ai → Settings → Connectors → Add Custom Connector
-4. Paste the MCP Endpoint URL and API Key
-5. Start giving Claude commands like: *"Create a new post titled 'Best AI Tools 2025' with Yoast focus keyword 'AI tools'"*
+3. In Claude.ai open Settings → Connectors → Add Custom Connector and paste the URL (Claude Code: `claude mcp add wordpress --transport http <URL>`)
+4. Try: *"Create a post titled 'Best AI Tools 2026' with Yoast focus keyword 'AI tools'"*
 
 ---
 
 ### 💬 Example Claude Commands
 
-After connecting, you can tell Claude:
-
-* *"Create a WordPress post titled 'Top 10 SEO Tips' with the content [...], set the Yoast meta description to [...], add it to the 'SEO' category, and publish it."*
-* *"Update post ID 42: change the slug to 'top-10-seo-tips-2025' and set the focus keyword to 'SEO tips'."*
-* *"List all draft posts and set their status to 'pending review'."*
-* *"Upload this image and set it as the featured image for post ID 12."*
-* *"Search Pixabay for 'mountain landscape' and set the best result as the featured image for post ID 30."*
-* *"Import this Unsplash photo and convert it to WebP."* (Pro plan)
-* *"Create a WooCommerce product called 'Wireless Mouse', price 199000, SKU WM-001, add it to the 'Electronics' category, and set stock to 50 units."* (Agency plan)
-* *"Update stock for product ID 87 to out of stock."* (Agency plan)
-* *"Look at how my other service pages are styled, then build a new 'Jasa Desain Grafis' page with a hero section, three service highlights, and a call to action."* (Agency plan)
-* *"Change the heading on page ID 55 to say 'Welcome to Our Studio' and use our brand's primary color."* (Agency plan)
-* *"Add a custom field 'ingredients' to product ID 87, and the same field to every product in the 'Snacks' category."* (Pro plan)
-* *"Build a landing page with Elementor 4 flexbox containers: a dark hero with a big heading, a short paragraph and an orange button, stacked on mobile."* (Agency plan)
-* *"Update our Elementor brand colors: change the primary color to #1A73E8 and add a new accent color called 'Sale Red'."* (Agency plan)
+* *"Create a post 'Top 10 SEO Tips' with this content, set the Yoast meta description, add it to the 'SEO' category and publish it."*
+* *"Audit my site's SEO, list the pages with a missing meta description and fix the three most important."*
+* *"Redirect /old-services/ to /services/ permanently, then test it."*
+* *"Add the new 'Pricing' page to the main menu under 'Services'."*
+* *"Undo the last change you made to page 55."*
+* *"Search Pixabay for 'mountain landscape' and set the best result as the featured image for post 30."*
+* *"Build a landing page with a dark hero, three service highlights, an FAQ accordion and a contact form."* (Agency)
+* *"Create a class 'btn-primary' that uses our brand variable and apply it to every button on the home page."* (Agency)
+* *"Create a WooCommerce product 'Wireless Mouse', price 199000, SKU WM-001, category 'Electronics', stock 50."* (Agency)
 
 ---
 
 ### 🔐 Authentication & Security
 
-* Uses a **securely generated API key** (auto-generated on activation)
-* Optional **WordPress Application Passwords** support
-* All API endpoints are protected — no public access without authentication
-* Your content stays on your server — no data is sent to third parties
-
----
+* A **securely generated API key** (auto-generated on activation) and optional **WordPress Application Passwords**
+* All endpoints are protected — no public access without authentication
+* **Connection keys with roles**; every key stored only as a hash and revocable on its own
+* **Activity log and undo**; the log never stores your API key or the content Claude sent
+* Your content stays on your server
 
 ---
 
 ### 🔒 External Services
 
-By default, this plugin does **not** transmit your data to any external service. All core communication happens directly between Claude AI and your WordPress REST API endpoint. Your credentials and content stay on your server.
+By default, this plugin does **not** transmit your data to any external service. All core communication happens directly between Claude AI and your WordPress REST API endpoint.
 
-Two features connect to third-party services, and only run when you explicitly configure and use them:
+Three features contact other services, and only when you use them:
 
-* **Pixabay** — used only when you add a Pixabay API key on the settings page and call the `search_stock_photos` or `import_stock_photo` tools with source=pixabay. Your search keyword is sent to `pixabay.com/api/`. See Pixabay's Terms of Service: https://pixabay.com/service/terms/
-* **Unsplash** — used only when you add an Unsplash Access Key on the settings page and call the same tools with source=unsplash. Your search keyword is sent to `api.unsplash.com`, and (per Unsplash's API guidelines) a download-tracking request is sent when you import a photo. See Unsplash's API Guidelines and Terms: https://unsplash.com/api-terms
+* **Pixabay** — only when you add a Pixabay API key and call the stock photo tools with source=pixabay. Your search keyword is sent to `pixabay.com/api/`. Terms: https://pixabay.com/service/terms/
+* **Unsplash** — only when you add an Unsplash Access Key and call the stock photo tools with source=unsplash. Your search keyword is sent to `api.unsplash.com`, and a download-tracking request is sent when you import a photo. Terms: https://unsplash.com/api-terms
+* **Link check in the SEO audit** — only when you ask Claude to check external links: a lightweight HEAD (or GET) request is sent to each linked public address, about 60 links or 20 seconds per run, nothing else is sent.
 
-Neither service receives your post content, credentials, or any data beyond the search keyword you provide.
-
-For information about how Claude AI handles data, see Anthropic's privacy policy at https://www.anthropic.com/privacy
+None of them receives your post content or credentials. For how Claude AI handles data, see Anthropic's privacy policy: https://www.anthropic.com/privacy
 
 ---
 
@@ -244,6 +174,46 @@ An MCP server exposes tools that an AI assistant can call. This plugin makes you
 
 Install and activate the plugin, open Settings → Digitalindo MCP for Claude AI, copy your connection URL and API key, then add them in Claude.ai under Settings → Connectors → Add Custom Connector. See "How to Connect Claude to WordPress" above.
 
+= Can I give someone else, or another Claude, limited access? =
+
+Yes. Under Settings → Digitalindo MCP for Claude AI → Connection keys, create a key with a name and a role: Full access, Editor (read, create and edit content; no deleting whole items, undoing, or site-wide settings) or Read only (reads and audits only). Each key can be revoked on its own, the activity log shows which key made each change, and the main key is not affected. A key is shown once when you create it and is stored only as a hash. Free on every plan.
+
+= Can I undo something Claude changed? =
+
+Yes, for most changes. Open Settings → Claude Activity and click Undo next to the entry, or ask Claude to "undo the last change to this page" (it uses the activity log). If the page was edited again afterwards, undo asks you to undo the newer changes first. Redirects, navigation menus and Elementor Global Classes and Variables can be undone too. Changes to categories/tags themselves, media files, WooCommerce prices/stock and permanent deletes are logged but cannot be undone — take a backup before large bulk edits.
+
+= Does the SEO audit change anything or call other websites? =
+
+It never changes your content. To find broken external links it sends a lightweight HEAD request (GET if the other site refuses HEAD) to the linked address — public addresses only, never private or local ones — for about 60 links or 20 seconds per run; results are cached for 12 hours, so asking again continues where the last run stopped. Sites that block automated checks (401/403/429) are reported as "could not be verified", not as broken. Large sites are read in one pass of up to 2,000 items (audit one post type at a time beyond that). An empty meta description field can be intentional if your SEO plugin has a site-wide template, so treat the list as findings to review, not as errors.
+
+= Does the activity log store my content or API key? =
+
+No. It stores the tool name, who called it, the target's title and ID, and a one-line result. For undo it keeps a copy of the previous values of what was changed (for example the old title and text), in your own database, for 30 days by default. It never stores the API key, and nothing is sent anywhere.
+
+= Does the plugin redirect old URLs itself, or do I need another redirect plugin? =
+
+It does it itself. Ask Claude to redirect an address (or a whole folder) and the plugin issues the 301/302/307/308 redirect on your site. It refuses loops, the home page, the login and admin addresses and a page that is live and published unless you say it is intentional, and `test_redirect` shows the result before you rely on it. Up to 300 rules. It does not read or import the redirects of other redirect plugins, and it does not log visits or 404s.
+
+= Can Claude change my navigation menu? =
+
+Yes, for classic menus (Appearance → Menus): list them, create one, add pages, categories or custom links, nest and reorder items and show a menu at a theme location. Block themes keep their navigation in the Site Editor, which this plugin does not change.
+
+= What can Claude build with Elementor 4 tabs, accordion, forms and carousels? =
+
+On the Agency plan, Claude can build an Elementor 4 tabs, accordion (with optional FAQ schema), list, form and carousel from a plain description, and fill the tabs or slides with other elements. Forms support text, email, phone, number, URL, password, textarea and checkbox fields; a dropdown (select) field is not supported yet. A form also needs an "after submit" action (email, webhook and so on), which you set in Elementor or ask Claude about — Claude will remind you when it is missing.
+
+= What are Elementor 4 Global Classes and Variables, and what can Claude do with them? =
+
+They are Elementor 4's reusable styles (classes) and design values (variables such as brand colours, fonts and sizes). On the Agency plan Claude can list them, create, change and delete them, apply a class to elements and bind a class's CSS to a variable with `var(--label)`. A class that pages still use cannot be deleted unless you confirm, and every change can be undone from the activity log. Size variables need Elementor Pro, and all of this needs an Elementor version that includes Global Classes and Variables (4.4 or newer was tested).
+
+= Which tools does each plan include, and how many are there? =
+
+There are 111 tools in total. Posts, SEO, taxonomies, content editing, media and stock photos, the SEO audit, the activity log and undo, connection keys, redirects and navigation menus are free. Custom fields and WebP conversion are Pro. The Elementor page builder (including the design guide, recipes, Elementor 4 tabs/forms/classes/variables) and WooCommerce tools are Agency.
+
+= What does the plugin not do yet? =
+
+It does not import redirects from other plugins, does not manage block-theme (Site Editor) navigation, does not add a dropdown field to Elementor 4 forms, does not set up what a form does after submit on its own, and cannot undo permanent deletes, media uploads or WooCommerce price and stock changes. Ideas and requests are welcome in the support forum.
+
 = Is this plugin made by Anthropic? =
 
 No. Claude is a trademark of Anthropic, PBC. This is an independent plugin by Digitalindo and is not affiliated with, endorsed by, or sponsored by Anthropic.
@@ -254,7 +224,7 @@ Yes! Go to Claude.ai → Settings → Connectors → Add Custom, then paste your
 
 = Does this work with Claude Code (CLI)? =
 
-Yes. Add the MCP server config to your `~/.claude/claude_desktop_config.json` file. Detailed instructions are on the plugin settings page.
+Yes. Run `claude mcp add wordpress --transport http <your connection URL>` in your terminal (the exact command, with your URL, is on the plugin settings page), or add the same server to your MCP config file. Detailed instructions are on the plugin settings page.
 
 = Is my WordPress data sent to Anthropic or any third party? =
 
@@ -288,6 +258,10 @@ Yes. WooCommerce product management (create/update products, categories, tags, s
 
 Yes — this is the plugin's flagship feature. On the **Agency plan**, Claude can build a full Elementor page from a single prompt (sections, columns, widgets, styling) or edit any existing widget, including Elementor Pro and third-party add-ons. The valid fields for each widget are looked up live from Elementor itself, not a fixed list, so it stays accurate as your add-ons update.
 
+= Can I give Claude my brand and design rules once? =
+
+Yes (Agency plan). Ask Claude to save a design guide — brand name, tone of voice, do's and don'ts, layout tokens and which Global Colors play which role. It is stored in one WordPress option, only administrators can change it, and nothing on your pages changes until you ask Claude to build something. When Claude builds sections from recipes it uses the guide, and the previous version of the guide can be brought back.
+
 = Will an AI-built Elementor page match my site's existing design? =
 
 Since every site's Elementor setup is different, Claude can analyze your existing pages first (colors, spacing, commonly-used widgets) and bind new content to your site's Global Colors/Fonts — so AI-built pages follow your established style instead of looking generic.
@@ -310,12 +284,29 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Screenshots ==
 
-1. Settings page — copy your MCP endpoint URL and API key
-2. Claude.ai connector setup — paste the endpoint and key
-3. Example Claude command creating a post with Yoast SEO
-4. Post created in WordPress dashboard with all fields populated
+1. Settings page — copy your connection URL and connect Claude in a minute (example values shown)
+2. Connection keys — one key per person or tool, each with its own role, revocable on its own
+3. Activity log — every change Claude makes, with a one-click Undo (posts, SEO, redirects, menus, Elementor)
+4. An Elementor 4 page built from one prompt: hero, tabs, FAQ accordion and contact form
+5. Elementor 4 tabs and accordion (FAQ) built from a plain description
 
 == Changelog ==
+
+= 1.6.2 =
+* Added: **Activity log and undo** (free) — every change is logged (Settings → Claude Activity) with a one-click Undo; tools `list_activity` and `undo_activity`. Covers posts, SEO fields, terms, custom fields, featured images, Elementor pages and global colors/fonts, redirects and navigation menus
+* Added: **Connection keys with roles** (free) — one key per person or tool with Full access, Editor or Read only; revoke any key on its own; the log names the key behind each change
+* Added: **Redirects** (free) — `list_redirects`, `add_redirect`, `update_redirect`, `delete_redirect`, `test_redirect`: 301/302/307/308, exact or folder, loop/home/login protection, query strings kept, dry run, up to 300 rules
+* Added: **Navigation menus** (free) — `list_menus`, `create_menu`, `add_menu_item`, `update_menu_item`, `delete_menu_item`, `assign_menu_location` for classic menus
+* Added: **Read-only SEO audit** (free) — `seo_audit` finds missing or badly sized meta descriptions and titles, duplicates, images without alt text, noindex pages, thin posts, several H1s and broken internal and external links, without changing anything
+* Added: **Design guide and section recipes** (Agency) — `get_design_guide`, `set_design_guide`, `elementor_list_recipes`, `elementor_build_from_recipes`, `elementor_search_icons`, `elementor_analyze_style`: thirteen section recipes, native Elementor widgets, icons from Elementor's own library, and any widget from Elementor free, Pro or add-ons chosen live; optional Talindo Addons widgets when you ask for them
+* Added: **Elementor 4 tabs, accordion, list, form and carousel** (Agency) built from a plain description through `elementor_build_page` and `elementor_insert_container`
+* Added: **Elementor 4 Global Classes and Variables** (Agency) — `elementor_list_global_classes`, `elementor_manage_global_classes`, `elementor_apply_global_classes`, `elementor_list_variables`, `elementor_manage_variables`; undoable
+* Fixed: `assign_categories` now reports an error for a category that does not exist instead of claiming success
+* Fixed: `elementor_set_global_color` now refuses values that are not a valid color
+* Fixed: building Elementor 4 pages on Elementor 4.4 (a change in how Elementor reports warnings broke validation)
+* Changed: the plugin now has 111 tools
+* Not included yet: dropdown (select) fields in Elementor 4 forms, import of redirects from other plugins, block-theme (Site Editor) navigation, undo for permanent deletes, media uploads and WooCommerce price/stock changes
+* Tested with WordPress 7.1, Elementor 4.4 (and Pro), WooCommerce 11.3, Yoast SEO 29.1
 
 = 1.6.1 =
 * Fixed: Elementor 4 atomic styling — a `font-family` with fallbacks (e.g. "'Fraunces', serif") was saved as one font literally named that, so the Google Font never loaded. The first family is now kept (Elementor's font control holds a single family) and you are told when fallbacks were dropped
@@ -423,14 +414,17 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 
 == Upgrade Notice ==
 
+= 1.6.2 =
+Adds an activity log with Undo, connection keys with roles, redirects, menus and an SEO audit; Agency adds a design guide and Elementor 4 tabs, forms, Global Classes and Variables. Fixes Elementor 4.4. No breaking changes.
+
 = 1.6.1 =
 Small fix for Elementor 4 atomic styling: Google Fonts set with a fallback list now load correctly, and fractional flex values are flagged instead of silently collapsing columns. No breaking changes.
 
 = 1.6.0 =
-Adds Elementor 4 atomic element support, 21 new tools (terms, media, precise content editing, global product attributes, variation delete) and many WooCommerce product fields, plus fixes for HTML loss in schema blocks and category descriptions and for Yoast term fields being erased. One behaviour change: attributes on simple products are no longer flagged "used for variations" by default. Recommended for everyone.
+Adds Elementor 4 atomic element support, 21 new tools (terms, media, precise content editing, global product attributes) and many WooCommerce fields, plus fixes for HTML loss. No breaking changes.
 
 = 1.5.3 =
-Security and reliability update. Limits Application-Password/login-session access to the user's own permissions, protects the Unsplash key, throttles bad API-key attempts, and fixes content loss and stale variable-product prices. Recommended for everyone. No breaking changes for API-key connections.
+Security and reliability update: limits Application-Password access to the user's own permissions, protects the Unsplash key, throttles bad API-key attempts and fixes content loss. Update recommended.
 
 = 1.5.2 =
 Fixes category/tag descriptions (including WooCommerce product categories) silently stripping HTML like headings, lists, and links. No breaking changes.

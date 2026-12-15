@@ -94,10 +94,42 @@ class DMCP_Auth {
 	 */
 	public static function reset_request_state() {
 		self::$api_key_request = false;
+		self::$key_role        = 'full';
+		self::$key_label       = '';
 	}
 
 	/**
-	 * Verify the supplied API key matches the stored one.
+	 * Role of the key that authenticated this request ('full' for the main key).
+	 *
+	 * @var string
+	 */
+	private static $key_role = 'full';
+
+	/**
+	 * Name of an extra key ('' for the main key).
+	 *
+	 * @var string
+	 */
+	private static $key_label = '';
+
+	/**
+	 * @return string 'full', 'editor' or 'viewer'.
+	 */
+	public static function current_role() {
+		return self::$key_role;
+	}
+
+	/**
+	 * Who to show in the activity log for an API-key request.
+	 *
+	 * @return string
+	 */
+	public static function actor_label() {
+		return '' === self::$key_label ? 'API key' : 'API key: ' . self::$key_label;
+	}
+
+	/**
+	 * Verify the supplied API key matches the main key or one of the extra connection keys.
 	 *
 	 * Public so DMCP_MCP_Server::check_permission() can call it directly.
 	 * Repeated failures from one IP are throttled (see throttle_key()).
@@ -118,8 +150,10 @@ class DMCP_Auth {
 		}
 
 		$stored = get_option( 'dmcp_api_key', '' );
+		$main   = ! empty( $stored ) && hash_equals( $stored, (string) $key );
+		$extra  = $main ? null : DMCP_Keys::find( $key );
 
-		if ( empty( $stored ) || ! hash_equals( $stored, (string) $key ) ) {
+		if ( ! $main && ! $extra ) {
 			set_transient(
 				$throttle,
 				(int) get_transient( $throttle ) + 1,
@@ -136,6 +170,11 @@ class DMCP_Auth {
 		delete_transient( $throttle );
 
 		self::$api_key_request = true;
+		self::$key_role        = $extra ? $extra['role'] : 'full';
+		self::$key_label       = $extra ? (string) $extra['label'] : '';
+		if ( $extra ) {
+			DMCP_Keys::touch( $extra['id'] );
+		}
 		$this->impersonate_administrator();
 
 		return true;

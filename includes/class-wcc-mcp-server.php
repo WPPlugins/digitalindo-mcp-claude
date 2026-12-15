@@ -64,6 +64,12 @@ class DMCP_MCP_Server {
 			new DMCP_Tools_WooAttributes(),
 			new DMCP_Tools_CustomFields(),
 			new DMCP_Tools_Elementor(),
+			new DMCP_Tools_Elementor4(),
+			new DMCP_Tools_Activity(),
+			new DMCP_Tools_SEO_Audit(),
+			new DMCP_Tools_Redirects(),
+			new DMCP_Tools_Menus(),
+			new DMCP_Tools_Design(),
 		);
 
 		foreach ( $sources as $source ) {
@@ -427,6 +433,11 @@ class DMCP_MCP_Server {
 				continue;
 			}
 
+			// A key with a limited role only sees the tools it may use.
+			if ( DMCP_Auth::is_api_key_request() && ! DMCP_Keys::allows( DMCP_Auth::current_role(), $def['name'] ) ) {
+				continue;
+			}
+
 			// Strip internal key before sending to client (not part of MCP spec).
 			unset( $def['plan_required'] );
 
@@ -460,6 +471,16 @@ class DMCP_MCP_Server {
 				/* translators: %s: tool name */
 				__( 'Tool "%s" is not registered.', 'digitalindo-mcp-claude' ),
 				$name
+			) );
+		}
+
+		// A key with a limited role (editor, read only) may only use the tools of that role.
+		if ( DMCP_Auth::is_api_key_request() && ! DMCP_Keys::allows( DMCP_Auth::current_role(), $name ) ) {
+			return $this->tool_error( sprintf(
+				/* translators: 1: tool name, 2: role name */
+				__( 'This key cannot use "%1$s": its role is "%2$s".', 'digitalindo-mcp-claude' ),
+				$name,
+				DMCP_Auth::current_role()
 			) );
 		}
 
@@ -511,10 +532,25 @@ class DMCP_MCP_Server {
 			}
 		}
 
+		// Activity log: note the state of what is about to change (undo needs it).
+		$activity = DMCP_Activity::instance();
+		$context  = null;
+		try {
+			$context = $activity->begin( $name, $arguments );
+		} catch ( Throwable $e ) {
+			$context = null; // Logging must never stop the actual work.
+		}
+
 		try {
 			$output = call_user_func( $this->tools[ $name ], $arguments );
 		} catch ( Throwable $e ) {
-			return $this->tool_error( $e->getMessage() );
+			$output = $this->tool_error( $e->getMessage() );
+		}
+
+		try {
+			$activity->finish( $context, $output );
+		} catch ( Throwable $e ) {
+			unset( $e ); // See above.
 		}
 
 		return $output;
@@ -644,6 +680,15 @@ class DMCP_MCP_Server {
 		};
 
 		switch ( $name ) {
+			// Activity log / undo: each undo is checked against the entry's own post again.
+			case 'list_activity':
+			case 'undo_activity':
+				return current_user_can( 'edit_posts' ) ? true : $deny;
+
+			// Site-wide read-only audit: reads every published item, so it needs access to everyone's content.
+			case 'seo_audit':
+				return current_user_can( 'edit_others_posts' ) ? true : $deny;
+
 			// Reading definitions / generic lookups.
 			case 'list_taxonomies':
 			case 'list_terms':
@@ -651,6 +696,10 @@ class DMCP_MCP_Server {
 			case 'elementor_list_widget_types':
 			case 'elementor_get_widget_schema':
 			case 'elementor_list_global_styles':
+			case 'get_design_guide':
+			case 'elementor_list_recipes':
+			case 'elementor_search_icons':
+			case 'elementor_analyze_style':
 			case 'get_seo_templates':
 			case 'list_categories':
 			case 'list_tags':
@@ -723,6 +772,7 @@ class DMCP_MCP_Server {
 			case 'elementor_insert_container':
 			case 'elementor_delete_element':
 			case 'elementor_build_page':
+			case 'elementor_build_from_recipes':
 				if ( ! $can_edit( $id( 'post_id' ) ) ) {
 					return $deny;
 				}

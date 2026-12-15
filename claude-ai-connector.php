@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Digitalindo MCP for Claude AI
+ * Plugin Name:       Digitalindo MCP for Claude AI – Connect Claude to WordPress, Elementor & WooCommerce
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
  * Description:       AI Elementor page builder for Claude AI — create and edit real Elementor pages, plus posts, SEO, and media, via MCP (Model Context Protocol).
- * Version:           1.6.1
+ * Version:           1.6.2
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.6.1' );
+define( 'DMCP_VERSION',       '1.6.2' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -125,6 +125,7 @@ final class Digitalindo_MCP {
 	private function load_dependencies() {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-loader.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-auth.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-keys.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-content.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-posts.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-seo.php';
@@ -140,7 +141,21 @@ final class Digitalindo_MCP {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-custom-fields.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-elementor-helper.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-atomic.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-atomic-composites.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-elementor.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-activity.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-activity.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-elementor4.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-redirects.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-site-state.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-redirects.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-menus.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-seo-audit.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-icons.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-style.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-design.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-recipes.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-design.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-mcp-server.php';
 
 		if ( is_admin() ) {
@@ -150,6 +165,9 @@ final class Digitalindo_MCP {
 
 	private function init_hooks() {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+		add_action( 'init', array( 'DMCP_Activity', 'maybe_install' ) );
+		DMCP_Redirects::init();
+		add_action( DMCP_Activity::CRON_HOOK, array( 'DMCP_Activity', 'prune' ) );
 		if ( is_admin() ) {
 			$admin = new DMCP_Admin();
 			$admin->init();
@@ -181,6 +199,7 @@ register_activation_hook( DMCP_PLUGIN_FILE, 'dmcp_activate' );
  * Plugin deactivation: flush rewrite rules.
  */
 function dmcp_deactivate() {
+	wp_clear_scheduled_hook( 'dmcp_activity_prune' );
 	flush_rewrite_rules();
 }
 register_deactivation_hook( DMCP_PLUGIN_FILE, 'dmcp_deactivate' );
