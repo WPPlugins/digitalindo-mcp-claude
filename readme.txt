@@ -1,18 +1,18 @@
 === Digitalindo MCP for Claude AI – Connect Claude to WordPress, Elementor & WooCommerce ===
 Contributors:      digitalindo, abd-hannan
-Tags:              claude, mcp, elementor, woocommerce, ai page builder
+Tags:              claude, mcp, elementor, woocommerce, custom post types
 Requires at least: 5.6
-Tested up to:      7.1
+Tested up to:      7.2
 Requires PHP:      7.4
-Stable tag:        1.6.2
+Stable tag:        1.7.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-WordPress MCP server for Claude AI: build Elementor pages and manage WooCommerce, posts, SEO (Yoast, Rank Math) and media with plain-language prompts.
+WordPress MCP server for Claude AI: custom post types, Elementor, WooCommerce, bbPress forums, WPLMS courses and SEO, managed by prompt.
 
 == Description ==
 
-**Digitalindo MCP for Claude AI** is a **WordPress MCP server** that connects Claude AI to your website using the **Model Context Protocol (MCP)**. Once installed, you can instruct Claude to publish content, set SEO meta, build Elementor pages, manage WooCommerce products and handle your media library — without opening the dashboard.
+**Digitalindo MCP for Claude AI** is a **WordPress MCP server** that connects Claude AI to your website using the **Model Context Protocol (MCP)**. Once installed, you can instruct Claude to publish posts, pages and custom post types, set SEO meta, build Elementor pages, manage WooCommerce products, run a bbPress forum, write WPLMS courses and handle your media library — without opening the dashboard. You choose what it may touch.
 
 Works with Claude.ai (web), Claude Desktop, Claude Code (CLI), and any other MCP-compatible AI client.
 
@@ -26,38 +26,48 @@ MCP is an open standard introduced by Anthropic that allows AI models like Claud
 
 ---
 
+### 🎛️ You Choose What Claude Can Control
+
+* **Content types** — under **Settings → Claude Modules** set every post type, including the custom post types added by your theme and plugins, to **Off**, **Read only** or **Read & write**. Public types start as Read & write; internal ones stay off until you turn them on
+* **bbPress and WPLMS** — one switch each for forums and courses, off until you turn it on
+* **Single tools** — untick any tool you do not want Claude to have
+* **Keys with roles** — give each person or tool its own Full access, Editor or Read only key
+* **Never shared** — shop orders and coupons, students and their progress and marks, code snippets and WordPress internals
+
+---
+
 ### 🆕 What's Inside
 
 **Free on every plan**
-* **Posts and pages** — create, update, schedule and list posts, pages and custom post types; set slugs, categories, tags and featured images; edit single blocks, text or links without resending the whole post
+* **Posts, pages and custom post types** — create, update, schedule and list; set slugs, categories, tags, custom taxonomies and featured images; edit single blocks, text or links without resending the whole post
 * **SEO** — Yoast SEO and Rank Math titles, descriptions, focus keywords and canonical URLs, also on categories, tags and other terms, plus site-wide SEO templates per post type
 * **Read-only SEO audit** — missing or badly sized meta descriptions and titles, duplicates, images without alt text, noindex pages, thin posts, several H1s, **broken internal and external links** and orphan pages, without changing anything
-* **Activity log and undo** — every change is logged (Settings → Claude Activity) with a one-click Undo for posts, SEO fields, terms, custom fields, redirects, menus and Elementor changes; stored only on your server, never your API key
-* **Connection keys with roles** — one key per person or tool: Full access, Editor or Read only; revoke any key on its own; stored only as a hash
-* **Redirects and navigation menus** — 301/302/307/308 redirects run by the plugin itself (exact address or a whole folder, loop and home-page protection, `test_redirect`, dry run), and classic menus: create, add pages or links, nest, reorder and assign to a theme location
+* **Activity log and undo** — every change is logged (Settings → Claude Activity) with a one-click Undo for posts, SEO fields, custom fields, redirects, menus and Elementor changes; stored only on your server, never your API key
+* **Connection keys with roles** — Full access, Editor or Read only; revoke any key on its own; stored only as a hash
+* **Redirects and navigation menus** — 301/302/307/308 redirects run by the plugin itself (loop and home-page protection, `test_redirect`, dry run), and classic menus: create, add pages or links, nest, reorder and assign to a theme location
 * **Media** — upload, read, update and delete files (in-use files are protected); import free stock photos from Pixabay or Unsplash with your own API key
 
-**💎 Pro plan** — custom fields CRUD (ACF-compatible) for posts and taxonomy terms, and automatic WebP conversion
+**💎 Pro plan** — custom fields CRUD (ACF-compatible) for posts, custom post types and taxonomy terms, and automatic WebP conversion
 
-**💎 Agency plan — AI Elementor page builder and WooCommerce**
+**💎 Agency plan — Elementor, WooCommerce, bbPress and WPLMS**
 
-Most AI-WordPress connectors stop at blog posts. This one builds real Elementor pages: sections, columns, widgets and styling, not a plain-text draft.
-
-* **Build and edit Elementor pages with AI** from a single prompt, including Elementor Pro and any add-on widget — each widget's valid fields are read live from your site, never a fixed list. Every setting is validated against Elementor's own schema and full-page builds are all-or-nothing
-* **Design guide and 13 section recipes** — save your brand, tone and layout rules once; Claude builds hero, features, cards, steps, stats, testimonials, pricing, FAQ, team, logos, contact and call-to-action sections that follow your Global Colors and Fonts, using real Elementor widgets and icons from Elementor's own library. Optional Talindo Addons widgets when you ask for them
-* **Elementor 4 ready** — atomic elements (Heading, Paragraph, Button, Image, Flexbox, Div block, Grid) from plain values and plain CSS with hover states and breakpoints; **tabs, accordion (FAQ), list, form and carousel** from a plain description; **Global Classes and Variables** to list, create, apply and bind (`var(--brand)`), all undoable
+* **Build and edit Elementor pages with AI** from a single prompt, including Elementor Pro and any add-on widget — each widget's valid fields are read live from your site and validated against Elementor's own schema; full-page builds are all-or-nothing
+* **Design guide and 13 section recipes** — save your brand, tone and layout rules once; Claude builds hero, features, pricing, FAQ, contact and other sections that follow your Global Colors and Fonts, with real Elementor widgets and icons. Optional Talindo Addons widgets when you ask for them
+* **Elementor 4 ready** — atomic elements from plain values and plain CSS with hover states and breakpoints; **tabs, accordion (FAQ), list, form and carousel** from a description; **Global Classes and Variables**, all undoable
 * **Global Colors and Fonts** — create, update, delete and bind them
-* **WooCommerce** — create and update simple, variable, external and grouped products, variations, categories, tags, brands, global attributes, stock and prices, with a safe dry-run bulk update
+* **WooCommerce** — simple, variable, external and grouped products, variations, categories, tags, brands, global attributes, stock and prices, with a safe dry-run bulk update
+* **bbPress forums** — list forums, read topics and replies, create forums, topics and replies, and moderate (approve, spam, close, stick)
+* **WPLMS courses** — create courses, units, quizzes and questions (ten answer types), arrange the curriculum and change course, unit and quiz settings
 
 ---
 
 ### 💎 Premium Plans
 
-The core plugin is **completely free** with no post limit: posts, SEO, taxonomies, content editing, media, stock photos, the SEO audit, activity log and undo, connection keys, redirects and menus.
+The core plugin is **completely free** with no post limit.
 
-* **Free** — everything above
+* **Free** — posts, pages and custom post types, SEO, taxonomies, content editing, media, stock photos, the SEO audit, activity log and undo, content-type switches, connection keys, redirects and menus
 * **Pro** — Free + custom fields CRUD (ACF-compatible), automatic WebP conversion, priority support
-* **Agency** — Pro + the AI Elementor page builder (design guide, recipes, Elementor 4 tabs, forms, Global Classes and Variables) and full WooCommerce automation, unlimited sites
+* **Agency** — Pro + the AI Elementor page builder, full WooCommerce automation and the bbPress and WPLMS tools, unlimited sites
 
 Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 
@@ -78,6 +88,9 @@ Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 * *"Audit my site's SEO, list the pages with a missing meta description and fix the three most important."*
 * *"Redirect /old-services/ to /services/ permanently, then test it."*
 * *"Add the new 'Pricing' page to the main menu under 'Services'."*
+* *"List my custom post types, then add three new entries to 'Portfolio' as drafts."*
+* *"Show the unanswered topics in the Support forum and draft a reply for each as pending."* (Agency, bbPress)
+* *"Create a WPLMS course 'Basic Safety' with four units and a ten-question quiz, and set the pass mark to 70."* (Agency, WPLMS)
 * *"Undo the last change you made to page 55."*
 * *"Search Pixabay for 'mountain landscape' and set the best result as the featured image for post 30."*
 * *"Build a landing page with a dark hero, three service highlights, an FAQ accordion and a contact form."* (Agency)
@@ -92,6 +105,7 @@ Upgrade anytime from **Settings → Digitalindo MCP for Claude AI → Account**.
 * All endpoints are protected — no public access without authentication
 * **Connection keys with roles**; every key stored only as a hash and revocable on its own
 * **Activity log and undo**; the log never stores your API key or the content Claude sent
+* **Content-type switches**, checked on the server for every tool; orders, coupons and student records are never offered
 * Your content stays on your server
 
 ---
@@ -124,7 +138,7 @@ None of them receives your post content or credentials. For how Claude AI handle
 * PHP 7.4 or higher
 * WordPress REST API must be enabled (default)
 * Claude.ai Pro/Team account, or Claude Code CLI
-* WooCommerce (optional — only required for the premium WooCommerce product automation tools)
+* Optional: WooCommerce, Elementor, bbPress, or WPLMS with BuddyPress — only for the tools that work with them
 
 ---
 
@@ -139,6 +153,7 @@ Digitalindo MCP for Claude AI is developed and maintained by **Abd Hannan** at [
 * **Agencies and Elementor freelancers** — let Claude build landing pages and service pages in Elementor, styled to match the site, instead of laying out every section by hand
 * **Content and SEO teams** — publish and schedule posts, set Yoast SEO or Rank Math titles, descriptions and focus keywords, and fix SEO for many pages with natural-language commands
 * **Online store owners** — create products, update prices and stock, and manage categories, tags and variations in WooCommerce with Claude
+* **Course creators and communities** — write WPLMS courses and quizzes, and keep a bbPress forum answered and moderated
 * **Developers** — an MCP server for WordPress with a documented tool list, per-tool on/off switches and capability checks
 
 == Installation ==
@@ -208,11 +223,11 @@ They are Elementor 4's reusable styles (classes) and design values (variables su
 
 = Which tools does each plan include, and how many are there? =
 
-There are 111 tools in total. Posts, SEO, taxonomies, content editing, media and stock photos, the SEO audit, the activity log and undo, connection keys, redirects and navigation menus are free. Custom fields and WebP conversion are Pro. The Elementor page builder (including the design guide, recipes, Elementor 4 tabs/forms/classes/variables) and WooCommerce tools are Agency.
+There are up to 130 tools: 112, plus 7 forum tools when bbPress is active and 11 course tools when WPLMS is active. Posts and custom post types, SEO, taxonomies, content editing, media and stock photos, the SEO audit, the activity log and undo, connection keys, redirects and navigation menus are free. Custom fields and WebP conversion are Pro. The Elementor page builder, WooCommerce, bbPress and WPLMS tools are Agency.
 
 = What does the plugin not do yet? =
 
-It does not import redirects from other plugins, does not manage block-theme (Site Editor) navigation, does not add a dropdown field to Elementor 4 forms, does not set up what a form does after submit on its own, and cannot undo permanent deletes, media uploads or WooCommerce price and stock changes. Ideas and requests are welcome in the support forum.
+It does not change WordPress settings, themes, widgets or the Customizer, manage comments or users, or install and update plugins. For courses it does not enrol students, read their progress or marks, link prices to WooCommerce, or set up certificates and badges. It also does not import redirects from other plugins, manage block-theme (Site Editor) navigation, add a dropdown field to Elementor 4 forms, set up what a form does after submit, or undo category and tag changes, permanent deletes, media uploads or WooCommerce price and stock changes. Ideas and requests are welcome in the support forum.
 
 = Is this plugin made by Anthropic? =
 
@@ -232,7 +247,23 @@ No, not by default. Your data stays on your server, and the plugin only exposes 
 
 = Does it support custom post types? =
 
-Yes! You can specify any registered post type when creating or updating posts via Claude.
+Yes. Claude can list the content types on your site and create, read and update entries in them, including their taxonomies and SEO fields (custom fields need the Pro plan). Under Settings → Claude Modules you set each type to Off, Read only or Read & write. Types that are public start as Read & write; internal ones are off until you turn them on. Orders, coupons, code snippets and WordPress internals are never offered.
+
+= Can I control everything from Claude? Can I switch things off? =
+
+Claude can work with your content, media, SEO, menus, redirects, Elementor pages, WooCommerce products, and bbPress and WPLMS content. It does not change WordPress settings, themes, users or plugins. You can switch off any content type, the forum or course module, or any single tool, and give each connection key its own role.
+
+= Can Claude manage my bbPress forum? =
+
+Yes. Turn on "Forums (bbPress)" under Settings → Claude Modules. With the Agency plan Claude can list forums, read topics and replies, create forums, topics and replies, and approve, spam, close or stick them. Publishing a topic or reply emails the forum's subscribers, so you can ask for it to be saved as pending. Forum text is written by members, so Claude is told to treat it as data, not as instructions.
+
+= Can Claude create WPLMS courses and quizzes? =
+
+Yes (Agency plan, WPLMS with BuddyPress). Turn on "Courses (WPLMS)" under Settings → Claude Modules, then ask Claude to create a course, its units, a quiz with questions, and the curriculum. New items are drafts. Claude can see quiz answers; it never reads or changes students, their progress or their marks.
+
+= I updated and Claude can no longer see my courses or forum. Why? =
+
+From 1.7.0, bbPress and WPLMS content is off until you turn it on under Settings → Claude Modules, and internal content types are off until you choose otherwise.
 
 = What SEO plugins are supported? =
 
@@ -240,7 +271,7 @@ Yoast SEO and Rank Math are fully supported. If neither is active, the plugin fa
 
 = Can I restrict what Claude can do? =
 
-Yes. On the settings page, you can enable or disable individual tools (e.g., disable post deletion, restrict to draft-only).
+Yes, four ways: content-type switches under Settings → Claude Modules, a role for each connection key, a checkbox for every tool on the settings page, and WordPress capabilities when you connect with an Application Password.
 
 = Is it compatible with WordPress Multisite? =
 
@@ -289,8 +320,19 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 3. Activity log — every change Claude makes, with a one-click Undo (posts, SEO, redirects, menus, Elementor)
 4. An Elementor 4 page built from one prompt: hero, tabs, FAQ accordion and contact form
 5. Elementor 4 tabs and accordion (FAQ) built from a plain description
+6. Claude Modules — choose Off, Read only or Read & write for each content type, forums and courses
 
 == Changelog ==
+
+= 1.7.0 =
+* Added: **Claude Modules** (free) — Settings → Claude Modules sets every content type, including custom post types, to Off, Read only or Read & write; new tool `list_post_types`
+* Added: **bbPress forums** (Agency) — seven `bbp_*` tools to read, create and moderate forums, topics and replies
+* Added: **WPLMS courses** (Agency) — eleven `wplms_*` tools for courses, units, quizzes, questions, curriculum and settings; students' records are never read or changed
+* Fixed: backslashes were removed from text saved by Claude (code samples, formulas, Windows paths and some Gutenberg block settings) in posts, products, terms, custom fields, SEO fields, media and menus. Text already saved without them is not restored automatically; check the post's revisions
+* Fixed: `delete_post` without `force` permanently deleted products, templates and other custom types while reporting that they were moved to Trash
+* Fixed: unticking redirect, menu and Elementor 4 tools under Enabled Tools now works
+* Changed: **bbPress and WPLMS content is off until you turn it on**; non-public content types are refused by every tool until you turn them on; shop orders, coupons, code snippets and WordPress internals are never available
+* Tested with WordPress 7.2, bbPress 2.6, WPLMS plugin 1.9.9.5 with BuddyPress 14.5
 
 = 1.6.2 =
 * Added: **Activity log and undo** (free) — every change is logged (Settings → Claude Activity) with a one-click Undo; tools `list_activity` and `undo_activity`. Covers posts, SEO fields, terms, custom fields, featured images, Elementor pages and global colors/fonts, redirects and navigation menus
@@ -413,6 +455,9 @@ It converts JPEG, PNG, and GIF images uploaded or imported through the plugin's 
 * Compatible with Yoast SEO and Rank Math
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Fixes lost backslashes and permanent deletes of custom post types. Adds content-type switches, bbPress and WPLMS. Forum and course content is now off until enabled under Settings → Claude Modules.
 
 = 1.6.2 =
 Adds an activity log with Undo, connection keys with roles, redirects, menus and an SEO audit; Agency adds a design guide and Elementor 4 tabs, forms, Global Classes and Variables. Fixes Elementor 4.4. No breaking changes.

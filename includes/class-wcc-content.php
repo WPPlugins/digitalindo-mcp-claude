@@ -126,7 +126,8 @@ class DMCP_Content {
 		}
 
 		remove_filter( 'pre_term_description', 'wp_filter_kses' );
-		$result = wp_insert_term( $name, $taxonomy, $args );
+		// Term functions unslash the name. The description is rewritten exactly below.
+		$result = wp_insert_term( wp_slash( $name ), $taxonomy, $args );
 		add_filter( 'pre_term_description', 'wp_filter_kses' );
 
 		if ( ! is_wp_error( $result ) && null !== $html ) {
@@ -150,6 +151,10 @@ class DMCP_Content {
 		if ( isset( $args['description'] ) ) {
 			$html                = self::kses( $args['description'] );
 			$args['description'] = $html;
+		}
+
+		if ( isset( $args['name'] ) ) {
+			$args['name'] = wp_slash( $args['name'] );
 		}
 
 		remove_filter( 'pre_term_description', 'wp_filter_kses' );

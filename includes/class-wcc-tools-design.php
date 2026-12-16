@@ -326,7 +326,8 @@ class DMCP_Tools_Design {
 	 */
 	private function site_context() {
 		$theme  = wp_get_theme();
-		$pages  = get_posts(
+		// Page titles are only handed out when the owner lets Claude read pages.
+		$pages  = 'off' === DMCP_Modules::level( 'page' ) ? array() : get_posts(
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'publish',

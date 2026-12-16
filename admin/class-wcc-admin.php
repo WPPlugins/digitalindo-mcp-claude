@@ -27,6 +27,7 @@ class DMCP_Admin {
 		add_action( 'admin_post_dmcp_regenerate_key', array( $this, 'handle_regenerate_key' ) );
 		add_action( 'admin_post_dmcp_create_key', array( $this, 'handle_create_key' ) );
 		add_action( 'admin_post_dmcp_revoke_key', array( $this, 'handle_revoke_key' ) );
+		add_action( 'admin_post_dmcp_save_modules', array( $this, 'handle_save_modules' ) );
 		add_action( 'admin_post_dmcp_undo_activity', array( $this, 'handle_undo_activity' ) );
 		add_action( 'admin_post_dmcp_clear_activity', array( $this, 'handle_clear_activity' ) );
 		add_action( 'admin_post_dmcp_activity_settings', array( $this, 'handle_activity_settings' ) );
@@ -42,6 +43,15 @@ class DMCP_Admin {
 			'manage_options',
 			'digitalindo-mcp-claude',
 			array( $this, 'render_settings_page' )
+		);
+
+		add_submenu_page(
+			'options-general.php',
+			__( 'Claude Modules', 'digitalindo-mcp-claude' ),
+			__( 'Claude Modules', 'digitalindo-mcp-claude' ),
+			'manage_options',
+			'digitalindo-mcp-claude-modules',
+			array( $this, 'render_modules_page' )
 		);
 
 		add_submenu_page(
@@ -355,6 +365,42 @@ class DMCP_Admin {
 	}
 
 	/**
+	 * Save the content type choices.
+	 */
+	public function handle_save_modules() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'digitalindo-mcp-claude' ) );
+		}
+		check_admin_referer( 'dmcp_save_modules' );
+
+		$levels = isset( $_POST['levels'] ) && is_array( $_POST['levels'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['levels'] ) ) : array();
+		DMCP_Modules::save( $levels );
+		$integrations = isset( $_POST['integrations'] ) && is_array( $_POST['integrations'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['integrations'] ) ) : array();
+		DMCP_Modules::save_integrations( $integrations );
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'       => 'digitalindo-mcp-claude-modules',
+					'dmcp_saved' => '1',
+				),
+				admin_url( 'options-general.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Render the Modules page.
+	 */
+	public function render_modules_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		require DMCP_PLUGIN_DIR . 'admin/partials/wcc-admin-modules.php';
+	}
+
+	/**
 	 * Redirect back to the Activity page with a notice.
 	 *
 	 * @param string $notice Notice code.
@@ -426,7 +472,7 @@ class DMCP_Admin {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display of a notice only.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display of a notice only; the value is sanitized with sanitize_text_field() below.
 		$notice = isset( $_GET['dmcp_notice'] ) ? sanitize_key( wp_unslash( $_GET['dmcp_notice'] ) ) : '';
 		$text   = isset( $_GET['dmcp_text'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['dmcp_text'] ) ) ) : '';
 		// phpcs:enable
@@ -543,22 +589,7 @@ class DMCP_Admin {
 	 * @return array  tool_name => definition array
 	 */
 	private function get_all_tool_definitions() {
-		$sources = array(
-			new DMCP_Tools_Posts(),
-			new DMCP_Tools_SEO(),
-			new DMCP_Tools_Taxonomies(),
-			new DMCP_Tools_Terms(),
-			new DMCP_Tools_ContentEdit(),
-			new DMCP_Tools_Media(),
-			new DMCP_Tools_StockPhotos(),
-			new DMCP_Tools_WooCommerce(),
-			new DMCP_Tools_WooAttributes(),
-			new DMCP_Tools_CustomFields(),
-			new DMCP_Tools_Elementor(),
-			new DMCP_Tools_Activity(),
-			new DMCP_Tools_SEO_Audit(),
-			new DMCP_Tools_Design(),
-		);
+		$sources = DMCP_MCP_Server::tool_sources();
 
 		$all = array();
 		foreach ( $sources as $source ) {

@@ -666,7 +666,7 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
 		}
 
-		$product_id = $product->save();
+		$product_id = self::save_product( $product );
 
 		if ( ! $product_id ) {
 			return DMCP_MCP_Server::tool_error( __( 'Failed to create product.', 'digitalindo-mcp-claude' ) );
@@ -802,7 +802,7 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
 		}
 
-		$product_id = $product->save();
+		$product_id = self::save_product( $product );
 
 		$this->apply_brands( $product_id, $args );
 
@@ -1266,7 +1266,7 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$this->apply_stock_fields( $product, $args );
-		$product->save();
+		self::save_product( $product );
 		$this->sync_parent_product( $product );
 
 		return DMCP_MCP_Server::tool_success(
@@ -1449,7 +1449,7 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
 		}
 
-		$variation_id = $variation->save();
+		$variation_id = self::save_product( $variation );
 
 		if ( ! $variation_id ) {
 			return DMCP_MCP_Server::tool_error( __( 'Failed to create variation.', 'digitalindo-mcp-claude' ) );
@@ -1604,7 +1604,7 @@ class DMCP_Tools_WooCommerce {
 			return DMCP_MCP_Server::tool_error( $extra->get_error_message() );
 		}
 
-		$variation->save();
+		self::save_product( $variation );
 		$this->sync_parent_product( $variation );
 
 		return DMCP_MCP_Server::tool_success(
@@ -1639,7 +1639,7 @@ class DMCP_Tools_WooCommerce {
 
 		if ( empty( $args['attributes'] ) ) {
 			$product->set_attributes( array() );
-			$product->save();
+			self::save_product( $product );
 
 			return DMCP_MCP_Server::tool_success(
 				sprintf(
@@ -1657,7 +1657,7 @@ class DMCP_Tools_WooCommerce {
 		}
 
 		$product->set_attributes( $attributes );
-		$product->save();
+		self::save_product( $product );
 
 		$summary = array();
 		foreach ( $attributes as $attr ) {
@@ -1792,7 +1792,7 @@ class DMCP_Tools_WooCommerce {
 				$product->set_sale_price( sanitize_text_field( (string) $updates['sale_price'] ) );
 			}
 
-			$product->save();
+			self::save_product( $product );
 			$changed++;
 
 			// WooCommerce can override a requested value on save (e.g. stock
@@ -1849,6 +1849,9 @@ class DMCP_Tools_WooCommerce {
 		if ( '' === $key || DMCP_MCP_Server::is_blocked_meta_key( $key ) ) {
 			return DMCP_MCP_Server::tool_error( __( 'This meta key cannot be set with this tool.', 'digitalindo-mcp-claude' ) );
 		}
+		if ( DMCP_Modules::is_personal_meta( $post_id, $key ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'That field holds a person\'s record (a student\'s progress or marks, or a payout), so it cannot be changed.', 'digitalindo-mcp-claude' ) );
+		}
 
 		$value = $args['value'];
 
@@ -1858,7 +1861,11 @@ class DMCP_Tools_WooCommerce {
 			$value = map_deep( $value, array( 'DMCP_Content', 'sanitize_meta_string' ) );
 		}
 
-		update_post_meta( $post_id, $key, $value );
+		update_post_meta( $post_id, $key, wp_slash( $value ) );
+		// WPLMS keeps a cached copy of a question next to its fields.
+		if ( 'question' === get_post_type( $post_id ) && function_exists( 'bp_course_get_curriculum' ) ) {
+			delete_post_meta( $post_id, 'vibe_question_json' );
+		}
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -1868,5 +1875,37 @@ class DMCP_Tools_WooCommerce {
 				$post_id
 			)
 		);
+	}
+
+	/**
+	 * Save a product or variation. WooCommerce hands the name and descriptions to
+	 * wp_update_post() without slashing them, which eats backslashes, also in text
+	 * that was already there. Write those again, slashed, when it matters.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return int Product ID.
+	 */
+	private static function save_product( $product ) {
+		$fields = array();
+		// A variation keeps its description in a custom field, which is safe.
+		if ( ! $product->is_type( 'variation' ) ) {
+			$fields = array_filter(
+				array(
+					'post_title'   => $product->get_name( 'edit' ),
+					'post_content' => $product->get_description( 'edit' ),
+					'post_excerpt' => $product->get_short_description( 'edit' ),
+				),
+				function ( $value ) {
+					return false !== strpos( (string) $value, '\\' );
+				}
+			);
+		}
+
+		$id = $product->save();
+		if ( $id && $fields ) {
+			wp_update_post( wp_slash( array( 'ID' => $id ) + $fields ) );
+		}
+
+		return $id;
 	}
 }

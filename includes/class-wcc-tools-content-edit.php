@@ -474,9 +474,11 @@ class DMCP_Tools_ContentEdit {
 		}
 
 		$result = wp_update_post(
-			array(
-				'ID'    => $post->ID,
-				$column => $final,
+			wp_slash(
+				array(
+					'ID'    => $post->ID,
+					$column => $final,
+				)
 			),
 			true
 		);

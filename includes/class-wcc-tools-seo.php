@@ -205,7 +205,7 @@ class DMCP_Tools_SEO {
 
 		foreach ( $field_map as $arg_key => $meta_key ) {
 			if ( isset( $args[ $arg_key ] ) ) {
-				update_post_meta( $post_id, $meta_key, sanitize_text_field( $args[ $arg_key ] ) );
+				update_post_meta( $post_id, $meta_key, wp_slash( sanitize_text_field( $args[ $arg_key ] ) ) );
 				$updated[] = $arg_key;
 			}
 		}
@@ -271,7 +271,7 @@ class DMCP_Tools_SEO {
 
 		foreach ( $field_map as $arg_key => $meta_key ) {
 			if ( isset( $args[ $arg_key ] ) ) {
-				update_post_meta( $post_id, $meta_key, sanitize_text_field( $args[ $arg_key ] ) );
+				update_post_meta( $post_id, $meta_key, wp_slash( sanitize_text_field( $args[ $arg_key ] ) ) );
 				$updated[] = $arg_key;
 			}
 		}
@@ -422,7 +422,7 @@ class DMCP_Tools_SEO {
 
 		foreach ( $field_map as $arg_key => $meta_key ) {
 			if ( isset( $args[ $arg_key ] ) ) {
-				update_term_meta( $term_id, $meta_key, sanitize_text_field( $args[ $arg_key ] ) );
+				update_term_meta( $term_id, $meta_key, wp_slash( sanitize_text_field( $args[ $arg_key ] ) ) );
 				$updated[] = $arg_key;
 			}
 		}

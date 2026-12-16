@@ -417,7 +417,7 @@ class DMCP_Tools_Menus {
 			return DMCP_MCP_Server::tool_error( __( 'A menu with that name already exists.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$id = wp_create_nav_menu( $name );
+		$id = wp_create_nav_menu( wp_slash( $name ) );
 		if ( is_wp_error( $id ) ) {
 			return DMCP_MCP_Server::tool_error( $id->get_error_message() );
 		}
@@ -500,7 +500,7 @@ class DMCP_Tools_Menus {
 		$item['menu-item-target']  = ( isset( $args['target'] ) && '_blank' === $args['target'] ) ? '_blank' : '';
 		$item['menu-item-classes'] = isset( $args['css_classes'] ) && is_string( $args['css_classes'] ) ? implode( ' ', array_map( 'sanitize_html_class', preg_split( '/\s+/', trim( $args['css_classes'] ) ) ) ) : '';
 
-		$id = wp_update_nav_menu_item( $menu_id, 0, $item );
+		$id = wp_update_nav_menu_item( $menu_id, 0, wp_slash( $item ) );
 		if ( is_wp_error( $id ) ) {
 			return DMCP_MCP_Server::tool_error( $id->get_error_message() );
 		}
@@ -581,7 +581,7 @@ class DMCP_Tools_Menus {
 			$set['menu-item-classes'] = implode( ' ', array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', trim( $args['css_classes'] ) ) ) ) );
 		}
 
-		$done = wp_update_nav_menu_item( $menu_id, $item_id, $set );
+		$done = wp_update_nav_menu_item( $menu_id, $item_id, wp_slash( $set ) );
 		if ( is_wp_error( $done ) ) {
 			return DMCP_MCP_Server::tool_error( $done->get_error_message() );
 		}

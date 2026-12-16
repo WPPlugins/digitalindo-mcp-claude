@@ -52,7 +52,31 @@ class DMCP_MCP_Server {
 	 * Load tool definitions and handlers from all tool classes.
 	 */
 	private function register_tools() {
-		$sources = array(
+		$sources = self::tool_sources();
+
+		foreach ( $sources as $source ) {
+			// Register callables.
+			foreach ( $source->get_tools() as $name => $handler ) {
+				$this->tools[ $name ] = $handler;
+			}
+
+			// Index definitions by tool name for fast lookup.
+			foreach ( $source->get_tool_definitions() as $def ) {
+				if ( isset( $def['name'] ) ) {
+					$this->tool_definitions[ $def['name'] ] = $def;
+				}
+			}
+		}
+	}
+
+	/**
+	 * One instance of every tool class. The server and the settings page both use
+	 * this list, so a new group of tools cannot be missing from one of them.
+	 *
+	 * @return object[]
+	 */
+	public static function tool_sources() {
+		return array(
 			new DMCP_Tools_Posts(),
 			new DMCP_Tools_SEO(),
 			new DMCP_Tools_Taxonomies(),
@@ -70,21 +94,10 @@ class DMCP_MCP_Server {
 			new DMCP_Tools_Redirects(),
 			new DMCP_Tools_Menus(),
 			new DMCP_Tools_Design(),
+			new DMCP_Tools_Modules(),
+			new DMCP_Tools_BBPress(),
+			new DMCP_Tools_WPLMS(),
 		);
-
-		foreach ( $sources as $source ) {
-			// Register callables.
-			foreach ( $source->get_tools() as $name => $handler ) {
-				$this->tools[ $name ] = $handler;
-			}
-
-			// Index definitions by tool name for fast lookup.
-			foreach ( $source->get_tool_definitions() as $def ) {
-				if ( isset( $def['name'] ) ) {
-					$this->tool_definitions[ $def['name'] ] = $def;
-				}
-			}
-		}
 	}
 
 	/**
@@ -503,6 +516,13 @@ class DMCP_MCP_Server {
 			}
 		}
 
+		// Content types the site owner switched off or set to read only. Applies to every
+		// kind of login, API keys included.
+		$allowed = DMCP_Modules::check_tool( $name, $arguments );
+		if ( true !== $allowed ) {
+			return $this->tool_error( $allowed );
+		}
+
 		// Destructive operations require delete_posts capability for WP user sessions.
 		// API-key requests are impersonated as an administrator (see
 		// DMCP_Auth::impersonate_administrator()), so they always pass this
@@ -691,6 +711,7 @@ class DMCP_MCP_Server {
 
 			// Reading definitions / generic lookups.
 			case 'list_taxonomies':
+			case 'list_post_types':
 			case 'list_terms':
 			case 'get_term':
 			case 'elementor_list_widget_types':
@@ -707,9 +728,73 @@ class DMCP_MCP_Server {
 			case 'wc_list_product_tags':
 				return current_user_can( 'edit_posts' ) ? true : $deny;
 
+			// Forums: bbPress's own moderator rights.
+			case 'bbp_list_forums':
+			case 'bbp_list_topics':
+			case 'bbp_get_topic':
+			case 'bbp_create_topic':
+			case 'bbp_create_reply':
+			case 'bbp_moderate':
+				return current_user_can( 'moderate' ) ? true : $deny;
+
+			case 'bbp_create_forum':
+				return current_user_can( 'publish_forums' ) ? true : $deny;
+
+			// Courses: the course types' own rights, item by item.
+			case 'wplms_list_courses':
+				$obj = get_post_type_object( 'course' );
+				return ( $obj && current_user_can( $obj->cap->edit_others_posts ) ) ? true : $deny;
+
+			case 'wplms_get_course':
+				return $can_edit( $id( 'course_id' ) ) ? true : $deny;
+
+			case 'wplms_get_quiz':
+				return $can_edit( $id( 'quiz_id' ) ) ? true : $deny;
+
+			case 'wplms_update_question':
+				return $can_edit( $id( 'question_id' ) ) ? true : $deny;
+
+			case 'wplms_create_course':
+			case 'wplms_create_unit':
+			case 'wplms_create_quiz':
+			case 'wplms_create_question':
+				$obj = get_post_type_object( substr( $name, strlen( 'wplms_create_' ) ) );
+				if ( ! $obj || ! current_user_can( $obj->cap->create_posts ) ) {
+					return $deny;
+				}
+				if ( isset( $args['status'] ) && 'publish' === $args['status'] && ! current_user_can( $obj->cap->publish_posts ) ) {
+					return $deny;
+				}
+				return true;
+
+			case 'wplms_set_curriculum':
+			case 'wplms_set_quiz_questions':
+				$list = 'wplms_set_curriculum' === $name ? 'items' : 'questions';
+				if ( ! $can_edit( $id( 'wplms_set_curriculum' === $name ? 'course_id' : 'quiz_id' ) ) ) {
+					return $deny;
+				}
+				foreach ( isset( $args[ $list ] ) && is_array( $args[ $list ] ) ? $args[ $list ] : array() as $entry ) {
+					if ( is_array( $entry ) && ! empty( $entry['id'] ) && ! $can_edit( absint( $entry['id'] ) ) ) {
+						return $deny;
+					}
+				}
+				return true;
+
+			case 'wplms_update_settings':
+				if ( ! $can_edit( $id( 'item_id' ) ) ) {
+					return $deny;
+				}
+				$linked = isset( $args['settings']['course'] ) ? absint( $args['settings']['course'] ) : 0;
+				return ( $linked && ! $can_edit( $linked ) ) ? $deny : true;
+
 			// Listing other people's content, including drafts.
 			case 'list_posts':
 			case 'wc_list_products':
+				// A non-public type has its own rules for who may see other people's items.
+				$listed = 'list_posts' === $name && isset( $args['post_type'] ) ? get_post_type_object( sanitize_key( $args['post_type'] ) ) : null;
+				if ( $listed && ! $listed->public && ! current_user_can( $listed->cap->edit_others_posts ) ) {
+					return $deny;
+				}
 				return current_user_can( 'edit_others_posts' ) ? true : $deny;
 
 			// Uploading / importing media.
@@ -899,17 +984,22 @@ class DMCP_MCP_Server {
 	}
 
 	/**
-	 * Post types the tools may read or write: public types only (posts, pages,
-	 * products, other public CPTs), never internal ones like nav menu items,
-	 * revisions, or attachments.
+	 * Post types the tools may change. The owner chooses under Settings → Claude Modules;
+	 * public types are on by default.
 	 *
 	 * @return string[]
 	 */
 	public static function writable_post_types() {
-		$types = get_post_types( array( 'public' => true ) );
-		unset( $types['attachment'] );
+		return DMCP_Modules::types( 'write' );
+	}
 
-		return array_values( $types );
+	/**
+	 * Post types the tools may read (includes the writable ones).
+	 *
+	 * @return string[]
+	 */
+	public static function readable_post_types() {
+		return DMCP_Modules::types( 'read' );
 	}
 
 	/**

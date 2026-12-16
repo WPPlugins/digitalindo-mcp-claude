@@ -448,7 +448,7 @@ class DMCP_WC_Fields {
 						continue;
 					}
 
-					$created = wp_insert_term( sanitize_text_field( $option ), $taxonomy );
+					$created = wp_insert_term( wp_slash( sanitize_text_field( $option ) ), $taxonomy );
 					if ( is_wp_error( $created ) ) {
 						return $created;
 					}

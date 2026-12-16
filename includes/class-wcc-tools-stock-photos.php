@@ -262,7 +262,7 @@ class DMCP_Tools_StockPhotos {
 		}
 
 		if ( ! empty( $args['alt_text'] ) ) {
-			update_post_meta( $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( $args['alt_text'] ) );
+			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $args['alt_text'] ) ) );
 		}
 
 		// Store attribution as the attachment caption, if provided.
@@ -274,7 +274,7 @@ class DMCP_Tools_StockPhotos {
 			wp_update_post(
 				array(
 					'ID'           => $attachment_id,
-					'post_excerpt' => $credit,
+					'post_excerpt' => wp_slash( $credit ),
 				)
 			);
 		}

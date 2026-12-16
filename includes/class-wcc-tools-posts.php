@@ -91,7 +91,7 @@ class DMCP_Tools_Posts {
 			),
 			array(
 				'name'        => 'list_posts',
-				'description' => 'List WordPress posts with optional filters.',
+				'description' => 'List posts, pages or items of another content type (see list_post_types) with optional filters.',
 				'inputSchema' => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -167,7 +167,7 @@ class DMCP_Tools_Posts {
 			$post_data['post_date'] = wp_date( 'Y-m-d H:i:s', $timestamp );
 		}
 
-		// Validate post type: only public types (never nav menu items, orders, etc).
+		// Validate post type: only types the owner lets Claude write (never nav menu items, orders, etc).
 		if ( ! post_type_exists( $post_data['post_type'] ) ) {
 			return DMCP_MCP_Server::tool_error(
 				sprintf(
@@ -181,13 +181,14 @@ class DMCP_Tools_Posts {
 			return DMCP_MCP_Server::tool_error(
 				sprintf(
 					/* translators: %s: post type slug */
-					__( 'Post type "%s" is not a public content type and cannot be created with this tool.', 'digitalindo-mcp-claude' ),
+					__( 'Post type "%s" is not turned on for writing and cannot be created with this tool.', 'digitalindo-mcp-claude' ),
 					$post_data['post_type']
 				)
 			);
 		}
 
-		$post_id = wp_insert_post( $post_data, true );
+		// WordPress write functions expect slashed input; without it backslashes are lost.
+		$post_id = wp_insert_post( wp_slash( $post_data ), true );
 
 		if ( is_wp_error( $post_id ) ) {
 			return DMCP_MCP_Server::tool_error( $post_id->get_error_message() );
@@ -268,7 +269,7 @@ class DMCP_Tools_Posts {
 			$update_data['post_name'] = sanitize_title( $args['slug'] );
 		}
 
-		$result = wp_update_post( $update_data, true );
+		$result = wp_update_post( wp_slash( $update_data ), true );
 
 		if ( is_wp_error( $result ) ) {
 			return DMCP_MCP_Server::tool_error( $result->get_error_message() );
@@ -350,8 +351,8 @@ class DMCP_Tools_Posts {
 		$paged    = absint( isset( $args['page'] ) ? $args['page'] : 1 );
 
 		$list_type = isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'post';
-		if ( ! in_array( $list_type, DMCP_MCP_Server::writable_post_types(), true ) ) {
-			return DMCP_MCP_Server::tool_error( __( 'Unknown or non-public post type.', 'digitalindo-mcp-claude' ) );
+		if ( ! in_array( $list_type, DMCP_MCP_Server::readable_post_types(), true ) ) {
+			return DMCP_MCP_Server::tool_error( __( 'Unknown post type, or one that is not turned on for Claude. Use list_post_types.', 'digitalindo-mcp-claude' ) );
 		}
 
 		$query_args = array(
@@ -424,8 +425,20 @@ class DMCP_Tools_Posts {
 			return DMCP_MCP_Server::tool_error( __( 'This post type cannot be deleted with this tool.', 'digitalindo-mcp-claude' ) );
 		}
 
-		$force  = ! empty( $args['force'] );
-		$result = wp_delete_post( $post_id, $force );
+		$force = ! empty( $args['force'] );
+
+		// wp_delete_post() only uses the Trash for posts and pages: every other content type would be
+		// destroyed. So trashing is done with wp_trash_post(), which deletes too when the Trash is off.
+		if ( ! $force ) {
+			if ( 'trash' === $post->post_status ) {
+				return DMCP_MCP_Server::tool_error( __( 'It is already in the Trash. Use force=true only to delete it permanently.', 'digitalindo-mcp-claude' ) );
+			}
+			if ( ! EMPTY_TRASH_DAYS ) {
+				return DMCP_MCP_Server::tool_error( __( 'The Trash is turned off on this site, so this would delete it permanently. Nothing was changed. Call again with force=true if that is intended.', 'digitalindo-mcp-claude' ) );
+			}
+		}
+
+		$result = $force ? wp_delete_post( $post_id, true ) : wp_trash_post( $post_id );
 
 		if ( ! $result ) {
 			return DMCP_MCP_Server::tool_error( __( 'Failed to delete the post.', 'digitalindo-mcp-claude' ) );

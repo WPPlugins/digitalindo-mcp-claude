@@ -159,23 +159,23 @@ class DMCP_Tools_Media {
 		if ( ! empty( $args['title'] ) ) {
 			wp_update_post( array(
 				'ID'         => $attachment_id,
-				'post_title' => sanitize_text_field( $args['title'] ),
+				'post_title' => wp_slash( sanitize_text_field( $args['title'] ) ),
 			) );
 		}
 		if ( ! empty( $args['description'] ) ) {
 			wp_update_post( array(
 				'ID'           => $attachment_id,
-				'post_content' => sanitize_textarea_field( $args['description'] ),
+				'post_content' => wp_slash( sanitize_textarea_field( $args['description'] ) ),
 			) );
 		}
 		if ( ! empty( $args['caption'] ) ) {
 			wp_update_post( array(
 				'ID'            => $attachment_id,
-				'post_excerpt'  => sanitize_text_field( $args['caption'] ),
+				'post_excerpt'  => wp_slash( sanitize_text_field( $args['caption'] ) ),
 			) );
 		}
 		if ( ! empty( $args['alt_text'] ) ) {
-			update_post_meta( $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( $args['alt_text'] ) );
+			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $args['alt_text'] ) ) );
 		}
 
 		$webp_notice = '';
@@ -377,14 +377,14 @@ class DMCP_Tools_Media {
 		}
 
 		if ( count( $update ) > 1 ) {
-			$result = wp_update_post( $update, true );
+			$result = wp_update_post( wp_slash( $update ), true );
 			if ( is_wp_error( $result ) ) {
 				return DMCP_MCP_Server::tool_error( $result->get_error_message() );
 			}
 		}
 
 		if ( isset( $args['alt_text'] ) ) {
-			update_post_meta( $att->ID, '_wp_attachment_image_alt', sanitize_text_field( $args['alt_text'] ) );
+			update_post_meta( $att->ID, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $args['alt_text'] ) ) );
 			$changed[] = 'alt text';
 		}
 
@@ -470,7 +470,7 @@ class DMCP_Tools_Media {
 			}
 			$attachment_id = $imported;
 			if ( ! empty( $args['alt_text'] ) ) {
-				update_post_meta( $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( $args['alt_text'] ) );
+				update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $args['alt_text'] ) ) );
 			}
 		} else {
 			return DMCP_MCP_Server::tool_error( __( 'Provide either attachment_id or image_url.', 'digitalindo-mcp-claude' ) );

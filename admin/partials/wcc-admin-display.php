@@ -201,6 +201,13 @@ if ( $dmcp_fs_instance && $dmcp_fs_instance->is_registered() ) {
 		</div>
 	</div>
 
+	<!-- ===== Modules ===== -->
+	<div class="wcc-card">
+		<h2><?php esc_html_e( 'Content types Claude can reach', 'digitalindo-mcp-claude' ); ?></h2>
+		<p><?php esc_html_e( 'Posts, pages, products and the content types added by other plugins: choose for each one whether Claude may read it, change it, or not touch it.', 'digitalindo-mcp-claude' ); ?></p>
+		<p><a class="button" href="<?php echo esc_url( admin_url( 'options-general.php?page=digitalindo-mcp-claude-modules' ) ); ?>"><?php esc_html_e( 'Open Claude Modules', 'digitalindo-mcp-claude' ); ?></a></p>
+	</div>
+
 	<!-- ===== Editor Setting + Tool Toggles ===== -->
 	<form method="post" action="options.php">
 		<?php settings_fields( 'dmcp_settings_group' ); ?>

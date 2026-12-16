@@ -39,7 +39,7 @@ class DMCP_Activity {
 	 */
 	const READ_ONLY = array(
 		'get_post', 'list_posts', 'get_post_seo', 'get_term_seo', 'get_seo_templates', 'list_categories', 'list_tags',
-		'list_taxonomies', 'list_terms', 'get_term', 'get_post_outline', 'list_media', 'get_media', 'search_stock_photos',
+		'list_taxonomies', 'list_post_types', 'list_terms', 'get_term', 'get_post_outline', 'list_media', 'get_media', 'search_stock_photos',
 		'wc_get_product', 'wc_list_products', 'wc_list_product_categories', 'wc_list_product_tags', 'wc_list_product_variations',
 		'wc_list_attributes', 'get_custom_field', 'list_custom_fields', 'get_term_custom_field', 'list_term_custom_fields',
 		'elementor_get_page_structure', 'elementor_get_element_details', 'elementor_list_widget_types',
@@ -47,6 +47,8 @@ class DMCP_Activity {
 		'list_activity', 'seo_audit', 'get_design_guide', 'elementor_list_recipes', 'elementor_search_icons', 'elementor_analyze_style',
 		'list_menus', 'list_redirects', 'test_redirect',
 		'elementor_list_global_classes', 'elementor_list_variables',
+		'bbp_list_forums', 'bbp_list_topics', 'bbp_get_topic',
+		'wplms_list_courses', 'wplms_get_course', 'wplms_get_quiz',
 	);
 
 	/**
@@ -84,6 +86,7 @@ class DMCP_Activity {
 		'wc_update_attribute'        => array( 'site', 'attribute_id' ),
 		'wc_delete_attribute'        => array( 'site', 'attribute_id' ),
 		'set_design_guide'           => array( 'site', '' ),
+		'bbp_moderate'               => array( 'post', 'id' ),
 	);
 
 	/**
@@ -200,7 +203,7 @@ class DMCP_Activity {
 		global $wpdb;
 
 		$days = self::retention_days();
-		$tbl  = self::table();
+		$tbl = esc_sql( self::table() );
 
 		if ( $days <= 0 ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
@@ -229,7 +232,7 @@ class DMCP_Activity {
 		 * @param int $keep Count.
 		 */
 		$keep = max( 1, (int) apply_filters( 'dmcp_activity_snapshots_per_object', 30 ) );
-		$tbl  = self::table();
+		$tbl = esc_sql( self::table() );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$tbl} WHERE object_type = %s AND object_id = %d AND undoable = 1 ORDER BY id DESC LIMIT 1000000 OFFSET %d", $type, $id, $keep ) );
@@ -245,7 +248,7 @@ class DMCP_Activity {
 	 */
 	public static function clear() {
 		global $wpdb;
-		$tbl = self::table();
+		$tbl = esc_sql( self::table() );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$wpdb->query( "DELETE FROM {$tbl}" );
 	}
@@ -294,7 +297,36 @@ class DMCP_Activity {
 		switch ( $name ) {
 			case 'create_post':
 			case 'wc_create_product':
+			case 'bbp_create_forum':
+			case 'bbp_create_topic':
+			case 'bbp_create_reply':
+			case 'wplms_create_course':
+			case 'wplms_create_unit':
+			case 'wplms_create_quiz':
+			case 'wplms_create_question':
 				return array( 'type' => 'post', 'id' => 0, 'spec' => array( 'core' => true ), 'created' => true );
+
+			case 'wplms_set_curriculum':
+				return array( 'type' => 'post', 'id' => $id( 'course_id' ), 'spec' => array( 'keys' => array( 'vibe_course_curriculum' ) ) );
+
+			case 'wplms_set_quiz_questions':
+				return array( 'type' => 'post', 'id' => $id( 'quiz_id' ), 'spec' => array( 'keys' => array( 'vibe_quiz_questions', 'vibe_type' ) ) );
+
+			case 'wplms_update_question':
+				require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-wplms.php';
+				return array( 'type' => 'post', 'id' => $id( 'question_id' ), 'spec' => array( 'core' => true, 'keys' => DMCP_Tools_WPLMS::QUESTION_KEYS ) );
+
+			case 'wplms_update_settings':
+				require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-wplms.php';
+				$known = $for_class ? array() : DMCP_Tools_WPLMS::settings_of( (string) get_post_type( $id( 'item_id' ) ) );
+				$names = isset( $args['settings'] ) && is_array( $args['settings'] ) ? array_keys( $args['settings'] ) : array();
+				$keys  = array();
+				foreach ( $names as $setting ) {
+					if ( isset( $known[ $setting ] ) ) {
+						$keys[] = $known[ $setting ][0];
+					}
+				}
+				return array( 'type' => 'post', 'id' => $id( 'item_id' ), 'spec' => array( 'keys' => $keys ) );
 
 			case 'update_post':
 				return array( 'type' => 'post', 'id' => $id( 'post_id' ), 'spec' => array( 'core' => true, 'terms' => true ) );
@@ -531,6 +563,10 @@ class DMCP_Activity {
 			}
 		}
 
+		if ( 'question' === get_post_type( $post_id ) && function_exists( 'bp_course_get_curriculum' ) ) {
+			delete_post_meta( $post_id, 'vibe_question_json' ); // WPLMS's cached copy of the question.
+		}
+
 		clean_post_cache( $post_id );
 
 		return true;
@@ -699,7 +735,7 @@ class DMCP_Activity {
 	 */
 	public static function get_entry( $id ) {
 		global $wpdb;
-		$tbl = self::table();
+		$tbl = esc_sql( self::table() );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$tbl} WHERE id = %d", $id ) );
@@ -714,7 +750,7 @@ class DMCP_Activity {
 	public static function query( array $f = array() ) {
 		global $wpdb;
 
-		$tbl   = self::table();
+		$tbl = esc_sql( self::table() );
 		$where = array( '1=1' );
 		$vals  = array();
 
@@ -746,7 +782,7 @@ class DMCP_Activity {
 		$vals[] = $limit;
 		$sql    = "SELECT id, created_gmt, tool, actor, user_id, object_type, object_id, object_label, status, summary, undoable, undone_by, undo_of FROM {$tbl} WHERE " . implode( ' AND ', $where ) . ' ORDER BY id DESC LIMIT %d';
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql only holds the escaped table name and %s/%d placeholders; every value goes through prepare().
 		return (array) $wpdb->get_results( $wpdb->prepare( $sql, $vals ) );
 	}
 
@@ -946,7 +982,7 @@ class DMCP_Activity {
 		$this->last_id = $new_id;
 
 		if ( $new_id ) {
-			$tbl = self::table();
+			$tbl = esc_sql( self::table() );
 			// Undoing an undo makes the original change undoable again.
 			if ( 'undo_activity' === $entry->tool && (int) $entry->undo_of ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery

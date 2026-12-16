@@ -319,7 +319,7 @@ class DMCP_Site_State {
 		}
 
 		if ( isset( $state['name'] ) && '' !== $state['name'] ) {
-			wp_update_nav_menu_object( $menu_id, array( 'menu-name' => $state['name'] ) );
+			wp_update_nav_menu_object( $menu_id, wp_slash( array( 'menu-name' => $state['name'] ) ) );
 		}
 
 		$map  = array();
@@ -341,7 +341,7 @@ class DMCP_Site_State {
 				'menu-item-parent-id'   => 0,
 			);
 			$existing = isset( $have[ $item['id'] ] ) ? $item['id'] : 0;
-			$new_id   = wp_update_nav_menu_item( $menu_id, $existing, $args );
+			$new_id   = wp_update_nav_menu_item( $menu_id, $existing, wp_slash( $args ) );
 			if ( is_wp_error( $new_id ) ) {
 				return $new_id;
 			}

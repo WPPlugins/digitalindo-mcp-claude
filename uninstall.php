@@ -17,6 +17,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 delete_option( 'dmcp_api_key' );
 delete_option( 'dmcp_keys' );
 delete_option( 'dmcp_redirects' );
+delete_option( 'dmcp_modules' );
 delete_option( 'dmcp_version' );
 delete_option( 'dmcp_settings' );
 delete_option( 'dmcp_activity_db' );
@@ -37,6 +38,7 @@ if ( is_multisite() ) {
 		delete_option( 'dmcp_api_key' );
 		delete_option( 'dmcp_keys' );
 		delete_option( 'dmcp_redirects' );
+		delete_option( 'dmcp_modules' );
 		delete_option( 'dmcp_version' );
 		delete_option( 'dmcp_settings' );
 		delete_option( 'dmcp_activity_db' );

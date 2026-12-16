@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Digitalindo MCP for Claude AI – Connect Claude to WordPress, Elementor & WooCommerce
  * Plugin URI:        https://dgtalindo.id/mcp-for-claude/
- * Description:       AI Elementor page builder for Claude AI — create and edit real Elementor pages, plus posts, SEO, and media, via MCP (Model Context Protocol).
- * Version:           1.6.2
+ * Description:       Connect Claude AI to WordPress over MCP — Elementor pages, WooCommerce, custom post types, bbPress, WPLMS, SEO and media, with switches for what it may touch.
+ * Version:           1.7.0
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Abd Hannan (digi talindo)
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-define( 'DMCP_VERSION',       '1.6.2' );
+define( 'DMCP_VERSION',       '1.7.0' );
 define( 'DMCP_PLUGIN_FILE',   __FILE__ );
 define( 'DMCP_PLUGIN_DIR',    plugin_dir_path( __FILE__ ) );
 define( 'DMCP_PLUGIN_URL',    plugin_dir_url( __FILE__ ) );
@@ -156,6 +156,10 @@ final class Digitalindo_MCP {
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-design.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-recipes.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-design.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-modules.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-modules.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-bbpress.php';
+		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-tools-wplms.php';
 		require_once DMCP_PLUGIN_DIR . 'includes/class-wcc-mcp-server.php';
 
 		if ( is_admin() ) {

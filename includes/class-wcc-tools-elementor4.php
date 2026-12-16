@@ -207,7 +207,9 @@ class DMCP_Tools_Elementor4 {
 		foreach ( $ids as $id ) {
 			$post = get_post( (int) $id );
 			if ( $post && 'revision' !== $post->post_type && 'trash' !== $post->post_status ) {
-				$out[] = array( 'post_id' => (int) $id, 'title' => wp_strip_all_tags( get_the_title( $post ) ), 'status' => $post->post_status );
+				// The page still counts as a user of the class, but its title stays private when its type is off.
+				$title = 'off' === DMCP_Modules::level( $post->post_type ) ? __( '(content type turned off)', 'digitalindo-mcp-claude' ) : wp_strip_all_tags( get_the_title( $post ) );
+				$out[] = array( 'post_id' => (int) $id, 'title' => $title, 'status' => $post->post_status );
 			}
 		}
 

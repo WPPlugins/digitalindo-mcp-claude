@@ -356,7 +356,7 @@ class DMCP_Redirects {
 			return new WP_Error( 'dmcp_redirect_loop', __( 'That would create a redirect loop with the rules already in place. Change or delete the other rule first.', 'digitalindo-mcp-claude' ) );
 		}
 		if ( count( $trail['hops'] ) > 1 ) {
-			$notes[] = sprintf( /* translators: %s: final address */ __( 'Note: this leads into other redirects (a chain of %d). Point it straight at %s so visitors and search engines make one hop.', 'digitalindo-mcp-claude' ), count( $trail['hops'] ), $trail['end'] );
+			$notes[] = sprintf( /* translators: 1: number of redirects in the chain, 2: final address */ __( 'Note: this leads into other redirects (a chain of %1$d). Point it straight at %2$s so visitors and search engines make one hop.', 'digitalindo-mcp-claude' ), count( $trail['hops'] ), $trail['end'] );
 		}
 		foreach ( $rules as $other ) {
 			$okey = self::internal_key( $other['to'] );

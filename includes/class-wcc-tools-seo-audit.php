@@ -137,7 +137,7 @@ class DMCP_Tools_SEO_Audit {
 
 		// Default: public types that appear in search results (templates, popups and
 		// other builder-internal types are public in WordPress but not real pages).
-		$types = array_values( array_diff( array_keys( get_post_types( array( 'public' => true, 'exclude_from_search' => false ) ) ), array( 'attachment' ) ) );
+		$types = array_values( array_intersect( array_keys( get_post_types( array( 'public' => true, 'exclude_from_search' => false ) ) ), DMCP_MCP_Server::readable_post_types() ) );
 		if ( ! empty( $args['post_type'] ) ) {
 			$type = sanitize_key( $args['post_type'] );
 			if ( ! in_array( $type, $types, true ) ) {
@@ -148,7 +148,7 @@ class DMCP_Tools_SEO_Audit {
 
 		if ( $only_id ) {
 			$one = get_post( $only_id );
-			if ( ! $one || 'publish' !== $one->post_status || ! in_array( $one->post_type, DMCP_MCP_Server::writable_post_types(), true ) ) {
+			if ( ! $one || 'publish' !== $one->post_status || ! in_array( $one->post_type, DMCP_MCP_Server::readable_post_types(), true ) ) {
 				return DMCP_MCP_Server::tool_error( __( 'Post not found, or not a published public item.', 'digitalindo-mcp-claude' ) );
 			}
 		}

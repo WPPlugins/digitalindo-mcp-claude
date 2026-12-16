@@ -273,6 +273,24 @@ class DMCP_Tools_CustomFields {
 	}
 
 	/**
+	 * @return string
+	 */
+	private function personal_meta_message() {
+		return __( 'That field is a student\'s course record (WPLMS names it after the user ID). Claude cannot read or change it.', 'digitalindo-mcp-claude' );
+	}
+
+	/**
+	 * WPLMS keeps a cached copy of each question; drop it after its fields change.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private static function forget_question_cache( $post_id ) {
+		if ( 'question' === get_post_type( $post_id ) && DMCP_Modules::integration_of( 'question' ) ) {
+			delete_post_meta( $post_id, 'vibe_question_json' );
+		}
+	}
+
+	/**
 	 * Set a custom field on a post.
 	 *
 	 * @param array $args Tool arguments.
@@ -291,11 +309,16 @@ class DMCP_Tools_CustomFields {
 
 		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
 
+		if ( DMCP_Modules::is_personal_meta( $post_id, $key ) ) {
+			return DMCP_MCP_Server::tool_error( $this->personal_meta_message() );
+		}
+
 		$key_error = $this->protected_key_error( $key, $args );
 		if ( null !== $key_error ) {
 			return DMCP_MCP_Server::tool_error( $key_error );
 		}
-		update_post_meta( $post_id, $key, $this->sanitize_value( $args['value'] ) );
+		update_post_meta( $post_id, $key, wp_slash( $this->sanitize_value( $args['value'] ) ) );
+		self::forget_question_cache( $post_id );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -325,6 +348,10 @@ class DMCP_Tools_CustomFields {
 		}
 
 		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
+
+		if ( DMCP_Modules::is_personal_meta( $post_id, $key ) ) {
+			return DMCP_MCP_Server::tool_error( $this->personal_meta_message() );
+		}
 
 		if ( ! metadata_exists( 'post', $post_id, $key ) ) {
 			return DMCP_MCP_Server::tool_success(
@@ -364,6 +391,9 @@ class DMCP_Tools_CustomFields {
 			if ( ! $include_internal && 0 === strpos( $key, '_' ) ) {
 				continue;
 			}
+			if ( DMCP_Modules::is_personal_meta( $post_id, (string) $key ) ) {
+				continue;
+			}
 			$value = maybe_unserialize( $values[0] ?? '' );
 			$lines[] = sprintf( '%s: %s', $key, $this->format_value( $value ) );
 		}
@@ -394,6 +424,10 @@ class DMCP_Tools_CustomFields {
 
 		$key = DMCP_MCP_Server::sanitize_meta_key( $args['key'] );
 
+		if ( DMCP_Modules::is_personal_meta( $post_id, $key ) ) {
+			return DMCP_MCP_Server::tool_error( $this->personal_meta_message() );
+		}
+
 		$key_error = $this->protected_key_error( $key, $args );
 		if ( null !== $key_error ) {
 			return DMCP_MCP_Server::tool_error( $key_error );
@@ -406,6 +440,7 @@ class DMCP_Tools_CustomFields {
 		}
 
 		delete_post_meta( $post_id, $key );
+		self::forget_question_cache( $post_id );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
@@ -445,7 +480,7 @@ class DMCP_Tools_CustomFields {
 		if ( null !== $key_error ) {
 			return DMCP_MCP_Server::tool_error( $key_error );
 		}
-		update_term_meta( $term_id, $key, $this->sanitize_value( $args['value'] ) );
+		update_term_meta( $term_id, $key, wp_slash( $this->sanitize_value( $args['value'] ) ) );
 
 		return DMCP_MCP_Server::tool_success(
 			sprintf(
